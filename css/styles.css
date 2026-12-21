@@ -359,6 +359,106 @@ button { cursor: pointer; }
 }
 .shop-row .chip-x:hover { background: var(--terra-soft); color: var(--terra-ink); }
 
+
+/* ---------- Niveau (en-tête) ---------- */
+.level-mini {
+  display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px 4px 6px; border-radius: 999px;
+  border: 2px solid var(--beige-2); background: var(--white);
+}
+.level-mini:hover { background: var(--beige); }
+.level-mini-e { font-size: 1.2rem; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--beige); }
+.level-mini-txt { display: flex; flex-direction: column; gap: 3px; min-width: 74px; text-align: left; }
+.level-mini-txt b { font-size: .78rem; line-height: 1; white-space: nowrap; }
+.level-mini .xpbar { height: 6px; }
+.level-mini.bump { animation: pop .5s var(--ease); }
+.xpbar { display: block; height: 10px; border-radius: 999px; background: var(--beige-2); overflow: hidden; }
+.xpbar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--terra)); transition: width .6s var(--ease); }
+.xpbar-l { height: 14px; margin-top: 8px; }
+
+/* ---------- Bilan ---------- */
+.level-card {
+  display: flex; gap: 14px; align-items: center; background: linear-gradient(135deg, #FFF8EE, var(--beige));
+  border-radius: var(--radius-l); padding: 18px; box-shadow: var(--shadow); border: 2px solid var(--beige-2);
+}
+.level-e { font-size: 2.6rem; width: 72px; height: 72px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--white); box-shadow: var(--shadow); }
+.level-info { flex: 1; min-width: 0; }
+.level-info h2 { margin: 0; font-size: 1.5rem; }
+.level-kicker { margin: 0; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--terra-ink); }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 8px; }
+.stat { background: var(--white); border-radius: var(--radius); padding: 14px 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 2px; }
+.stat-e { font-size: 1.5rem; }
+.stat b { font-family: var(--font-title); font-size: 1.6rem; line-height: 1.1; }
+.stat > span:last-child { font-size: .82rem; color: var(--choco-2); font-weight: 700; line-height: 1.25; }
+.rank { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--choco); font-weight: 800; display: grid; place-items: center; flex: 0 0 auto; }
+.stars { color: var(--gold); letter-spacing: 2px; font-size: 1rem; }
+@media (min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+
+.badge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.badge-card { background: var(--white); border-radius: var(--radius); padding: 14px 12px; box-shadow: var(--shadow); text-align: center; display: flex; flex-direction: column; align-items: center; }
+.badge-card h3 { font-size: 1rem; margin: 8px 0 2px; }
+.badge-card .xpbar { width: 100%; }
+.badge-tier { margin: 0 0 4px; font-weight: 800; font-size: .82rem; color: var(--terra-ink); }
+.badge-card.locked .badge-tier { color: var(--choco-2); }
+.medal {
+  width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 1.9rem; flex: 0 0 auto;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .12), var(--shadow);
+}
+.medal-big { width: 56px; height: 56px; font-size: 1.6rem; }
+.medal-bronze { background: radial-gradient(circle at 35% 30%, #F0C9A0, #B7793F); }
+.medal-argent { background: radial-gradient(circle at 35% 30%, #FFFFFF, #A7ADB3); }
+.medal-or { background: radial-gradient(circle at 35% 30%, #FBE3A6, #D9A03F); }
+.medal-locked { background: var(--beige-2); filter: grayscale(1); opacity: .55; }
+@media (min-width: 960px) { .badge-grid { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---------- Plat cuisiné ---------- */
+.btn-cooked { font-size: 1.05rem; min-height: 54px; }
+.cooked-head { text-align: center; margin-bottom: 10px; }
+.cooked-e { font-size: 3.2rem; display: block; animation: pop .5s var(--ease); }
+.xp-list { list-style: none; padding: 0; margin: 10px 0; background: var(--white); border-radius: var(--radius-s); }
+.xp-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--beige); }
+.xp-list li b { color: var(--terra-ink); white-space: nowrap; }
+.xp-list .xp-total { border-bottom: 0; font-weight: 800; background: #FBEFD5; border-radius: 0 0 var(--radius-s) var(--radius-s); }
+.xp-capped { background: var(--beige); border-radius: var(--radius-s); padding: 10px 12px; }
+.saved-line { margin: 8px 0; }
+.levelup, .unlocked {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-radius: var(--radius); padding: 12px; margin: 10px 0;
+  background: linear-gradient(135deg, #FBE3A6, #F6DDD0); animation: pop .5s var(--ease);
+}
+.levelup > div, .unlocked > div { flex: 1; min-width: 140px; }
+.levelup-e { font-size: 2.2rem; width: 56px; height: 56px; display: grid; place-items: center; background: var(--white); border-radius: 50%; }
+.rating { border: 0; padding: 0; margin: 14px 0 6px; }
+.rating legend { font-weight: 800; padding: 0; margin-bottom: 4px; }
+.stars-input { display: flex; gap: 4px; }
+.stars-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.stars-input label { font-size: 2rem; line-height: 1; width: 44px; height: 44px; display: grid; place-items: center; color: var(--beige-2); cursor: pointer; border-radius: 10px; transition: transform .15s var(--ease), color .15s; }
+.stars-input label:hover { transform: scale(1.12); }
+.stars-input:has(input:checked) label { color: var(--gold); }
+.stars-input input:checked ~ input + label { color: var(--beige-2); }
+.stars-input input:focus-visible + label { outline: 3px solid var(--terra-ink); outline-offset: 1px; }
+.check-line { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.check-line input { width: 22px; height: 22px; accent-color: var(--sage-ink); }
+
+/* ---------- Surprends-moi ---------- */
+.surprise-modal { text-align: left; }
+.roulette { display: grid; place-items: center; height: 200px; }
+.roulette span { font-size: 5rem; animation: wobble .25s linear infinite; }
+.surprise-reveal .recipe-card { box-shadow: var(--shadow-l); }
+.pop-in { animation: reveal .6s var(--ease); }
+@keyframes wobble { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(8deg) scale(1.1); } }
+@keyframes reveal { 0% { transform: rotateY(90deg) scale(.8); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+/* ---------- Confettis ---------- */
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 95; overflow: hidden; }
+.confetti span {
+  position: absolute; top: -16px; width: 10px; height: 14px; border-radius: 2px; opacity: .95;
+  animation-name: fall; animation-timing-function: cubic-bezier(.3, .6, .5, 1); animation-fill-mode: forwards;
+}
+.confetti span:nth-child(3n) { width: 8px; height: 8px; border-radius: 50%; }
+@keyframes fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0); }
+  100% { transform: translate3d(40px, 105vh, 0) rotate(540deg); opacity: .8; }
+}
+
 /* ---------- Fiche recette ---------- */
 .overlay {
   position: fixed; inset: 0; z-index: 50; background: var(--cream); overflow-y: auto; overscroll-behavior: contain;

@@ -5,12 +5,13 @@
   var ING = window.RestecoIngredients;
   var REC = window.RestecoRecipes;
   var M = window.RestecoMatching;
+  var G = window.RestecoGame;
 
   /* =========================================================
      1. STOCKAGE (localStorage, avec version et gestion d'erreur)
      ========================================================= */
   var STORAGE_KEY = 'resteco:data';
-  var DATA_VERSION = 1;
+  var DATA_VERSION = 2;
   var storageWarned = false;
 
   function defaults() {
@@ -23,9 +24,15 @@
       filters: M.defaultFilters(),
       favorites: [],
       history: [],      // [{ id, date }] recettes consultées (20 max)
-      cooked: [],       // [{ id, date, persons }]
-      shopping: [],     // [{ id, checked }]
-      settings: { fastFoodPrice: 12 }
+      shopping: [],     // [{ id, checked, recipes }]
+      settings: { fastFoodPrice: 12, demoMode: false },
+      // --- version 2 : gamification ---
+      xp: 0,
+      cookLog: [],      // [{ id, date, persons, fromFridge, xp, xpEligible }]
+      ratings: {},      // { recetteId: { stars, again, date } }
+      challenges: { week: null, ids: [], done: [], perfectWeeks: [] },
+      levelSeen: 0,
+      badgesSeen: {}
     };
   }
 
@@ -33,7 +40,32 @@
   function migrate(data) {
     if (!data || typeof data !== 'object') return defaults();
     var v = Number(data.version) || 0;
-    if (v < 1) { data = Object.assign(defaults(), data); data.version = 1; }
+    if (v < 1) { data = Object.assign(defaults(), data); data.cooked = []; data.version = 1; }
+    if (data.version < 2) {
+      // v1 -> v2 : le simple tableau « cooked » devient un journal avec l'XP recalculée
+      var log = [], perDay = {}, xp = 0;
+      (Array.isArray(data.cooked) ? data.cooked : []).forEach(function (c) {
+        var r = REC.byId[c.id];
+        if (!r) return;
+        var day = G.dayKey(c.date);
+        var isNew = !log.some(function (l) { return REC.byId[l.id].origin === r.origin; });
+        var gain = G.cookXP(r, 0, isNew, perDay[day] || 0);
+        if (!gain.capped) perDay[day] = (perDay[day] || 0) + 1;
+        xp += gain.total;
+        log.push({ id: c.id, date: c.date, persons: c.persons || 2, fromFridge: [], xp: gain.total, xpEligible: !gain.capped });
+      });
+      delete data.cooked;
+      data.cookLog = log;
+      data.xp = xp;
+      data.ratings = {};
+      data.challenges = { week: null, ids: [], done: [], perfectWeeks: [] };
+      data.settings = Object.assign({ fastFoodPrice: 12 }, data.settings, { demoMode: false });
+      data.levelSeen = G.levelFor(xp).index;
+      var seen = {};
+      G.badgeStatus(G.stats(log, REC.byId, data.settings.fastFoodPrice)).forEach(function (b) { seen[b.badge.id] = b.level; });
+      data.badgesSeen = seen;
+      data.version = 2;
+    }
     return data;
   }
 
@@ -48,6 +80,9 @@
     data.fridge = data.fridge.filter(function (id) { return ING.byId[id]; });
     data.basics = data.basics.filter(function (id) { return ING.byId[id]; });
     data.favorites = data.favorites.filter(function (id) { return REC.byId[id]; });
+    data.cookLog = data.cookLog.filter(function (c) { return c && REC.byId[c.id]; });
+    data.challenges = Object.assign(d.challenges, data.challenges);
+    data.version = DATA_VERSION;
     return data;
   }
 
@@ -150,22 +185,62 @@
     return null;
   }
 
+  /**
+   * Fenêtre générique : html du contenu + gestionnaires appelés par data-modal="nom".
+   * Le gestionnaire « close » (ou un clic sur le fond) ferme la fenêtre.
+   */
+  function openModal(html, handlers, cls) {
+    var m = $('#modal');
+    var wasOpen = !m.hidden;
+    m.innerHTML = '<div class="modal ' + (cls || '') + '">' + html + '</div>';
+    if (!wasOpen) openOverlay(m);
+    else { var f = m.querySelector('[data-autofocus]') || m.querySelector('button'); if (f) f.focus(); }
+    m.onclick = function (e) {
+      var b = e.target.closest('[data-modal]');
+      if (e.target === m) { closeModal(); return; }
+      if (!b) return;
+      var name = b.getAttribute('data-modal');
+      if (handlers && handlers[name]) handlers[name](b, e);
+      else if (name === 'close' || name === 'cancel') closeModal();
+    };
+    m.onchange = function (e) {
+      var name = e.target.getAttribute('data-modal-change');
+      if (name && handlers && handlers[name]) handlers[name](e.target, e);
+    };
+  }
+  function closeModal() {
+    var m = $('#modal');
+    if (m.hidden) return;
+    m.onclick = null; m.onchange = null;
+    var after = m._afterClose; m._afterClose = null;
+    closeOverlay(m);
+    if (after) after();
+  }
+
   /** Petite fenêtre de confirmation. */
   function confirmBox(opts) {
-    var m = $('#modal');
-    m.innerHTML = '<div class="modal">' +
-      '<h2 id="modal-title">' + esc(opts.title) + '</h2>' +
+    openModal('<h2 id="modal-title">' + esc(opts.title) + '</h2>' +
       '<p>' + esc(opts.text) + '</p>' +
       '<div class="btn-row">' +
       '<button type="button" class="btn ' + (opts.danger ? 'btn-danger' : 'btn-primary') + '" data-modal="ok">' + esc(opts.ok || 'Confirmer') + '</button>' +
       '<button type="button" class="btn btn-ghost" data-modal="cancel" data-autofocus>' + esc(opts.cancel || 'Annuler') + '</button>' +
-      '</div></div>';
-    openOverlay(m);
-    m.onclick = function (e) {
-      var b = e.target.closest('[data-modal]');
-      if (e.target === m || (b && b.getAttribute('data-modal') === 'cancel')) { m.onclick = null; closeOverlay(m); }
-      else if (b && b.getAttribute('data-modal') === 'ok') { m.onclick = null; closeOverlay(m); opts.onOk(); }
-    };
+      '</div>', { ok: function () { closeModal(); opts.onOk(); } });
+  }
+
+  /* ---------- Confettis (CSS) ---------- */
+  function confetti() {
+    if (reducedMotion()) return;
+    var box = $('#confetti');
+    var colors = ['#C2603E', '#8A9A6B', '#D9A03F', '#F3E6D3', '#A84E2F', '#5E6B45'];
+    var html = '';
+    for (var i = 0; i < 44; i++) {
+      html += '<span style="left:' + Math.round(Math.random() * 100) + '%;background:' + colors[i % colors.length] +
+        ';animation-delay:' + (Math.random() * .5).toFixed(2) + 's;animation-duration:' + (1.6 + Math.random() * 1.2).toFixed(2) + 's;' +
+        'transform:rotate(' + Math.round(Math.random() * 360) + 'deg)"></span>';
+    }
+    box.innerHTML = html;
+    clearTimeout(confetti._t);
+    confetti._t = setTimeout(function () { box.innerHTML = ''; }, 3200);
   }
 
   /* =========================================================
@@ -192,7 +267,20 @@
     updateTabBadges();
   }
 
-  function renderHeader() { /* complété au lot 4 (niveau) */ }
+  function renderHeader() {
+    var lv = G.levelFor(state.xp);
+    $('#header-level').innerHTML = '<button type="button" class="level-mini" data-action="goto" data-tab="bilan" ' +
+      'aria-label="Niveau ' + (lv.index + 1) + ', ' + esc(lv.name) + ', ' + lv.xp + ' XP. Voir mon bilan">' +
+      '<span class="level-mini-e" aria-hidden="true">' + lv.e + '</span>' +
+      '<span class="level-mini-txt" aria-hidden="true"><b>' + esc(lv.name) + '</b><span class="xpbar"><span style="width:' + Math.round(lv.progress * 100) + '%"></span></span></span>' +
+      '</button>';
+  }
+
+  function currentStats() {
+    var st = G.stats(state.cookLog, REC.byId, state.settings.fastFoodPrice, todayKey());
+    st.perfectWeeks = state.challenges.perfectWeeks.length;
+    return st;
+  }
 
   function updateTabBadges() {
     var favTab = $('.tab[data-tab="favoris"]');
@@ -535,7 +623,9 @@
       '</div>';
   }
 
-  function surpriseButton() { return ''; } // lot 4
+  function surpriseButton() {
+    return '<button type="button" class="btn btn-surprise" data-action="surprise">🎲 Surprends-moi</button>';
+  }
 
   function readFilter(el) {
     var name = el.name, f = state.filters;
@@ -669,7 +759,11 @@
         '<p class="muted small" style="text-align:center;margin:0">🛒 Rien à acheter : tu as tous les ingrédients principaux !</p>') +
       shareButtons(r);
   }
-  function cookedButton() { return ''; }  // lot 4
+  function cookedButton(r) {
+    var n = state.cookLog.filter(function (c) { return c.id === r.id; }).length;
+    return '<button type="button" class="btn btn-primary btn-block btn-cooked" data-action="cooked">🍽 J\'ai cuisiné ça !' +
+      (n ? ' <span class="small">(déjà ' + n + ' fois)</span>' : '') + '</button>';
+  }
   function shareButtons() { return ''; }  // lot 6
 
   function closeSheet() {
@@ -744,7 +838,8 @@
     if (r) r.steps.forEach(function (s, i) { ui.stepsDone[i] = true; });
     closeCook();
     renderSheet();
-    toast('Bravo, c\'est prêt ! Bon appétit 😋');
+    toast('C\'est prêt ! N\'oublie pas « J\'ai cuisiné ça ! » 😋');
+    var b = $('#sheet [data-action="cooked"]'); if (b) b.focus();
   }
 
   /* =========================================================
@@ -801,7 +896,7 @@
   }
 
   function renderHistory() {
-    var cooked = state.cooked.slice().reverse();
+    var cooked = state.cookLog.slice().reverse();
     var html = '<div class="section" style="margin-top:0"><div class="section-title"><h2>Recettes cuisinées</h2></div>';
     html += cooked.length ? '<ul class="list">' + cooked.map(function (c) { return historyRow(c, '🍽 Cuisinée'); }).join('') + '</ul>' :
       '<p class="muted">Quand tu cliques sur « J\'ai cuisiné ça ! », la recette s\'ajoute ici avec la date. 👩‍🍳</p>';
@@ -886,8 +981,221 @@
   }
 
   function renderBilan() {
-    $('#view-bilan').innerHTML = '<div class="view-head"><h1 id="title-bilan">Mon bilan</h1></div>' +
-      '<div class="empty"><span class="empty-emoji" aria-hidden="true">📊</span><h2>Bientôt ici</h2><p>Ton compteur anti-fast-food arrive très vite.</p></div>';
+    var view = $('#view-bilan');
+    var tabs = bilanTabs();
+    if (!tabs.some(function (t) { return t.id === ui.bilanTab; })) ui.bilanTab = 'resume';
+    view.innerHTML = '<div class="view-head"><h1 id="title-bilan">Mon bilan</h1>' +
+      '<p>Ton compteur anti-fast-food et tes progrès de chef.</p></div>' +
+      subTabs('bilan', tabs, ui.bilanTab) +
+      '<div id="bilan-panel" role="tabpanel" aria-labelledby="subtab-bilan-' + ui.bilanTab + '" tabindex="0">' +
+      tabs.filter(function (t) { return t.id === ui.bilanTab; })[0].render() + '</div>';
+  }
+
+  function bilanTabs() {
+    return [
+      { id: 'resume', label: '📊 Résumé', render: renderBilanResume },
+      { id: 'badges', label: '🏅 Badges', render: renderBadges }
+    ];
+  }
+
+  function levelCard() {
+    var lv = G.levelFor(state.xp);
+    return '<div class="level-card">' +
+      '<div class="level-e" aria-hidden="true">' + lv.e + '</div>' +
+      '<div class="level-info"><p class="level-kicker">Niveau ' + (lv.index + 1) + ' / ' + G.LEVELS.length + '</p>' +
+      '<h2>' + esc(lv.name) + '</h2>' +
+      '<div class="xpbar xpbar-l" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(lv.progress * 100) + '">' +
+      '<span style="width:' + Math.round(lv.progress * 100) + '%"></span></div>' +
+      '<p class="small" style="margin:6px 0 0"><strong>' + lv.xp + ' XP</strong>' +
+      (lv.next ? ' · encore ' + lv.toNext + ' XP pour devenir <strong>' + esc(lv.next.name) + '</strong> ' + lv.next.e : ' · niveau maximum atteint, chapeau ! 👑') + '</p>' +
+      '</div></div>';
+  }
+
+  function renderBilanResume() {
+    var st = currentStats();
+    var html = levelCard() +
+      '<div class="stats-grid">' +
+      statTile('🍽', st.meals, st.meals > 1 ? 'repas faits maison' : 'repas fait maison') +
+      statTile('💶', euros(st.saved), 'économisés vs fast-food') +
+      statTile('🌍', st.originCount, st.originCount > 1 ? 'cuisines du monde explorées' : 'cuisine du monde explorée') +
+      statTile('🔥', st.streak, st.streak > 1 ? 'jours d\'affilée' : 'jour d\'affilée') +
+      '</div>' +
+      '<p class="muted small">Calcul : (prix d\'un menu fast-food, ' + euros(state.settings.fastFoodPrice) + ', moins le coût de la recette) × nombre de personnes. Modifiable dans les réglages ⚙️.</p>';
+    if (!st.meals) {
+      html += '<div class="empty"><span class="empty-emoji" aria-hidden="true">👩‍🍳</span><h2>Ton aventure commence ici</h2>' +
+        '<p>Cuisine une recette puis touche « J\'ai cuisiné ça ! » : tes repas, tes économies et tes XP s\'afficheront ici.</p>' +
+        '<button type="button" class="btn btn-primary" data-action="goto" data-tab="recettes">Trouver une recette</button></div>';
+    }
+    html += bilanExtra();
+    html += bestRecipes();
+    return html;
+  }
+  function bilanExtra() { return ''; } // défis (lot 5) et chiffres clés (lot 6)
+
+  function statTile(e, value, label) {
+    return '<div class="stat"><span class="stat-e" aria-hidden="true">' + e + '</span><b>' + value + '</b><span>' + label + '</span></div>';
+  }
+
+  function starsText(n) { return '★'.repeat(n) + '<span style="opacity:.25">' + '★'.repeat(5 - n) + '</span>'; }
+
+  function bestRecipes() {
+    var ids = Object.keys(state.ratings).filter(function (id) { return REC.byId[id] && state.ratings[id].stars; });
+    ids.sort(function (a, b) {
+      var x = state.ratings[a], y = state.ratings[b];
+      return (y.stars - x.stars) || ((y.again ? 1 : 0) - (x.again ? 1 : 0));
+    });
+    var html = '<div class="section"><div class="section-title"><h2>Tes meilleures recettes</h2></div>';
+    if (!ids.length) return html + '<p class="muted">Note tes plats après les avoir cuisinés : ton top 5 apparaîtra ici. ⭐</p></div>';
+    return html + '<ul class="list">' + ids.slice(0, 5).map(function (id, i) {
+      var r = REC.byId[id], rt = state.ratings[id];
+      return '<li class="list-row"><span class="rank" aria-hidden="true">' + (i + 1) + '</span><span class="list-emoji" aria-hidden="true">' + r.emoji + '</span>' +
+        '<span class="list-main"><strong>' + esc(r.name) + '</strong><span class="stars" aria-label="' + rt.stars + ' étoiles sur 5">' + starsText(rt.stars) + '</span>' +
+        (rt.again ? '<span class="small" style="color:var(--sage-ink);font-weight:700">↻ Tu la referais</span>' : '') + '</span>' +
+        '<button type="button" class="btn btn-ghost btn-small" data-action="open-recipe" data-id="' + id + '" aria-label="Voir ' + esc(r.name) + '">Voir</button></li>';
+    }).join('') + '</ul></div>';
+  }
+
+  function medal(s, big) {
+    return '<span class="medal medal-' + (s.tier || 'locked') + (big ? ' medal-big' : '') + '" aria-hidden="true">' + s.badge.e + '</span>';
+  }
+
+  function renderBadges() {
+    var status = G.badgeStatus(currentStats());
+    var got = status.filter(function (s) { return s.level; }).length;
+    return '<p class="result-count">' + got + ' / ' + status.length + ' badges débloqués · bronze → argent → or</p>' +
+      '<div class="badge-grid">' + status.map(function (s) {
+        var b = s.badge;
+        var tierTxt = s.level ? (b.tiers.length === 1 ? 'Débloqué' : G.TIER_LABELS[s.tier]) : 'À débloquer';
+        var val = b.metric === 'saved' ? Math.floor(s.value) : s.value;
+        return '<div class="badge-card' + (s.level ? '' : ' locked') + '">' + medal(s) +
+          '<h3>' + esc(b.name) + '</h3><p class="badge-tier">' + tierTxt + '</p>' +
+          '<p class="small muted" style="margin:0 0 6px">' + esc(b.desc) + '</p>' +
+          (s.next ? '<div class="xpbar" role="progressbar" aria-label="Progression ' + esc(b.name) + '" aria-valuemin="0" aria-valuemax="' + s.next + '" aria-valuenow="' + Math.min(val, s.next) + '">' +
+            '<span style="width:' + Math.round(s.progress * 100) + '%"></span></div>' +
+            '<p class="small" style="margin:4px 0 0">' + Math.min(val, s.next) + ' / ' + s.next + ' ' + esc(b.unit) + '</p>'
+            : '<p class="small" style="margin:0;color:var(--sage-ink);font-weight:800">Palier maximum ✓</p>') +
+          badgeShare(s) +
+          '</div>';
+      }).join('') + '</div>';
+  }
+  function badgeShare() { return ''; } // lot 6
+
+  /* ---------- « J'ai cuisiné ça ! » ---------- */
+  function cookRecipe(r, persons) {
+    var a = M.analyze(r, fridgeSet(), basicsSet());
+    var today = todayKey();
+    var before = G.levelFor(state.xp).index;
+    var isNewOrigin = !state.cookLog.some(function (c) { return REC.byId[c.id].origin === r.origin; });
+    var gain = G.cookXP(r, a.fromFridge.length, isNewOrigin, G.xpCooksOnDay(state.cookLog, today));
+    var entry = { id: r.id, date: new Date().toISOString(), persons: persons, fromFridge: a.fromFridge.slice(), xp: gain.total, xpEligible: !gain.capped };
+    state.cookLog.push(entry);
+    state.xp += gain.total;
+    var extra = afterCook(entry, r); // défis (lot 5)
+    var after = G.levelFor(state.xp);
+    var levelUp = after.index > before && after.index > state.levelSeen;
+    if (after.index > state.levelSeen) state.levelSeen = after.index;
+    var unlocked = G.newBadges(G.badgeStatus(currentStats()), state.badgesSeen);
+    unlocked.forEach(function (s) { state.badgesSeen[s.badge.id] = s.level; });
+    save();
+    return { gain: gain, extra: extra, level: after, levelUp: levelUp, unlocked: unlocked,
+      saved: G.savedFor(r.costPerPortion, persons, state.settings.fastFoodPrice) };
+  }
+  function afterCook() { return []; } // lot 5
+
+  function showCookedModal(r, res) {
+    var rt = state.ratings[r.id] || { stars: 0, again: false };
+    var totalXP = res.gain.total + res.extra.reduce(function (s, x) { return s + x.xp; }, 0);
+    var html = '<div class="cooked-head"><span class="cooked-e" aria-hidden="true">' + r.emoji + '</span>' +
+      '<h2 id="modal-title">Bravo, chef ! 🎉</h2><p class="muted" style="margin:0">' + esc(r.name) + ' fait maison.</p></div>';
+    if (res.levelUp) {
+      html += '<div class="levelup" role="status"><span class="levelup-e" aria-hidden="true">' + res.level.e + '</span>' +
+        '<div><strong>Niveau supérieur !</strong><br>Tu es maintenant <b>' + esc(res.level.name) + '</b>.</div>' + levelShare(res.level) + '</div>';
+    }
+    if (res.gain.capped) {
+      html += '<p class="xp-capped">Tu as déjà cuisiné 3 plats aujourd\'hui : ta limite d\'XP du jour est atteinte. Ton plat compte quand même dans ton bilan 💪</p>';
+    } else {
+      html += '<ul class="xp-list">' + res.gain.parts.concat(res.extra).map(function (p) {
+        return '<li><span>' + esc(p.label) + '</span><b>+' + p.xp + ' XP</b></li>';
+      }).join('') + '<li class="xp-total"><span>Total</span><b>+' + totalXP + ' XP</b></li></ul>';
+    }
+    html += '<p class="saved-line">💶 Environ <strong>' + euros(res.saved) + '</strong> économisés par rapport au fast-food.</p>';
+    res.unlocked.forEach(function (s) {
+      html += '<div class="unlocked">' + medal(s, true) + '<div><strong>Badge débloqué !</strong><br>' + esc(s.badge.name) +
+        (s.badge.tiers.length > 1 ? ' · ' + G.TIER_LABELS[s.tier] : '') + '</div>' + badgeShare(s) + '</div>';
+    });
+    html += '<fieldset class="rating"><legend>Ta note pour cette recette</legend><div class="stars-input">' +
+      [1, 2, 3, 4, 5].map(function (n) {
+        return '<input type="radio" name="stars" id="star-' + n + '" value="' + n + '" data-modal-change="stars"' + (rt.stars === n ? ' checked' : '') + '>' +
+          '<label for="star-' + n + '" title="' + n + ' sur 5"><span aria-hidden="true">★</span><span class="sr-only">' + n + ' étoile' + (n > 1 ? 's' : '') + '</span></label>';
+      }).join('') + '</div></fieldset>' +
+      '<label class="check-line"><input type="checkbox" data-modal-change="again"' + (rt.again ? ' checked' : '') + '> Je la referais 🔁</label>' +
+      '<div class="btn-row" style="margin-top:14px">' + cookedShare(r) +
+      '<button type="button" class="btn btn-primary" data-modal="close" data-autofocus>Super !</button></div>';
+    openModal(html, {
+      stars: function (el) { saveRating(r.id, { stars: Number(el.value) }); },
+      again: function (el) { saveRating(r.id, { again: el.checked }); }
+    }, 'cooked-modal');
+    if (res.levelUp || res.unlocked.length) confetti();
+  }
+  function levelShare() { return ''; }  // lot 6
+  function cookedShare() { return ''; } // lot 6
+
+  function saveRating(id, patch) {
+    var cur = state.ratings[id] || { stars: 0, again: false };
+    state.ratings[id] = Object.assign(cur, patch, { date: new Date().toISOString() });
+    save();
+  }
+
+  /* ---------- « Surprends-moi » ---------- */
+  function surpriseCandidates() {
+    return M.match(REC.list, fridgeSet(), basicsSet(), state.filters).filter(function (x) { return x.recipe.originality >= 4; });
+  }
+
+  function surprise(previousId) {
+    var list = surpriseCandidates();
+    if (!list.length) {
+      openModal('<div class="cooked-head"><span class="cooked-e" aria-hidden="true">🎲</span><h2 id="modal-title">Pas de surprise… pour l\'instant</h2></div>' +
+        '<p>Je n\'ai pas trouvé de recette très originale (niveau 4 ou 5) faisable avec ton frigo et tes filtres.</p>' +
+        '<p class="muted">Ajoute quelques ingrédients ou assouplis tes filtres, et réessaie !</p>' +
+        '<div class="btn-row"><button type="button" class="btn btn-primary" data-modal="fridge" data-autofocus>Compléter mon frigo</button>' +
+        '<button type="button" class="btn btn-ghost" data-modal="close">Fermer</button></div>',
+        { fridge: function () { closeModal(); setTab('frigo', { focus: true }); } });
+      return;
+    }
+    var pool = list.length > 1 && previousId ? list.filter(function (x) { return x.recipe.id !== previousId; }) : list;
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    var html = '<h2 id="modal-title" class="sr-only">Surprise !</h2>' +
+      '<div class="roulette" aria-hidden="true"><span id="roulette-e">🎲</span></div>' +
+      '<div id="surprise-reveal" class="surprise-reveal" hidden>' +
+      '<p class="level-kicker" style="text-align:center">Ta surprise du jour</p>' +
+      recipeCard(pick) +
+      '<div class="btn-row" style="margin-top:14px;justify-content:center">' +
+      '<button type="button" class="btn btn-primary" data-modal="open">Voir la recette</button>' +
+      '<button type="button" class="btn btn-secondary" data-modal="again">🎲 Une autre</button></div></div>';
+    openModal(html, {
+      open: function () { closeModal(); openRecipe(pick.recipe.id); },
+      again: function () { surprise(pick.recipe.id); }
+    }, 'surprise-modal');
+    // la carte dans la modale ne doit pas ouvrir la recette par son propre bouton
+    var reveal = function () {
+      var box = $('#surprise-reveal'), rl = $('.roulette');
+      if (!box) return;
+      if (rl) rl.hidden = true;
+      box.hidden = false;
+      box.classList.add('pop-in');
+      var link = box.querySelector('.card-link'); if (link) link.setAttribute('data-modal', 'open');
+      var b = box.querySelector('[data-modal="open"].btn'); if (b) b.focus();
+      announce('Surprise : ' + pick.recipe.name);
+    };
+    if (reducedMotion()) { reveal(); return; }
+    var emojis = REC.list.map(function (r) { return r.emoji; });
+    var t0 = Date.now();
+    var timer = setInterval(function () {
+      var el = $('#roulette-e');
+      if (!el) { clearInterval(timer); return; }
+      el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      if (Date.now() - t0 > 1100) { clearInterval(timer); el.textContent = pick.recipe.emoji; setTimeout(reveal, 250); }
+    }, 90);
   }
 
   /* =========================================================
@@ -1012,6 +1320,16 @@
       confirmBox({ title: 'Effacer la liste ?', text: 'Tous les articles de ta liste de courses seront supprimés.', ok: 'Tout effacer', danger: true,
         onOk: function () { state.shopping = []; save(); renderFavoris(); updateTabBadges(); } });
     },
+    cooked: function () {
+      var r = REC.byId[ui.sheetId];
+      if (!r) return;
+      var res = cookRecipe(r, ui.sheetPersons);
+      renderSheet();
+      renderHeader();
+      showCookedModal(r, res);
+      if (!res.gain.capped) toast('+' + (res.gain.total + res.extra.reduce(function (s, x) { return s + x.xp; }, 0)) + ' XP', 'xp');
+    },
+    surprise: function () { surprise(); },
     'toggle-filters': function (el) {
       ui.filtersOpen = !ui.filtersOpen;
       $('#filters-panel').hidden = !ui.filtersOpen;
@@ -1052,6 +1370,7 @@
     if (tab) { setTab(tab.getAttribute('data-tab')); return; }
     var el = e.target.closest('[data-action]');
     if (!el || el.disabled) return;
+    if (el.hasAttribute('data-modal')) return; // géré par la fenêtre
     var name = el.getAttribute('data-action');
     if (el.tagName === 'INPUT') return; // géré par « change »
     if (actions[name]) { e.preventDefault(); actions[name](el, e); }
@@ -1101,6 +1420,7 @@
       if (top.id === 'sheet') closeSheet();
       else if (top.id === 'cook') closeCook();
       else if (top.id === 'onboarding') return;
+      else if (top.id === 'modal') closeModal();
       else { top.onclick = null; closeOverlay(top); }
     }
     if (!$('#cook').hidden && topOverlay() === $('#cook')) {
