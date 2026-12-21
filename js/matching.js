@@ -188,6 +188,11 @@
       if (n > 0) result.relax.push({ key: fr.key, label: fr.label, count: n });
     });
     result.relax.sort(function (a, b) { return b.count - a.count; });
+    if (!result.relax.length && FILTER_RELAX.some(function (fr) { return isFilterActive(fr.key, filters); })) {
+      var all = defaultFilters(); all.persons = filters.persons;
+      var nAll = match(recipes, fridge, basics, all).length;
+      if (nAll > 0) result.relax.push({ key: 'all', label: 'tous tes filtres', count: nAll });
+    }
 
     // 2. quel ingrédient débloquerait le plus de recettes ?
     var candidates = {};

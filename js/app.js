@@ -426,14 +426,22 @@
 
   function renderRecettes() {
     var view = $('#view-recettes');
+    view.innerHTML = '<div class="view-head"><h1 id="title-recettes">Recettes</h1>' +
+      '<p id="recipes-sub"></p></div>' +
+      renderRecipesToolbar() +
+      '<div id="recipes-results"></div>';
+    renderResults();
+  }
+
+  function renderResults() {
+    var box = $('#recipes-results');
+    if (!box) return;
     var fridge = fridgeSet(), basics = basicsSet();
-    var head = '<div class="view-head"><h1 id="title-recettes">Recettes</h1>' +
-      '<p>' + (state.fridge.length ? 'Avec les ' + plural(state.fridge.length, 'ingrédient') + ' de ton frigo.' : 'Remplis ton frigo pour voir ce que tu peux cuisiner.') + '</p></div>';
-    var toolbar = renderRecipesToolbar();
+    $('#recipes-sub').textContent = state.fridge.length ? 'Avec les ' + plural(state.fridge.length, 'ingrédient') + ' de ton frigo.' : 'Remplis ton frigo pour voir ce que tu peux cuisiner.';
+    updateFilterCount();
 
     if (!state.fridge.length) {
-      view.innerHTML = head + toolbar +
-        '<div class="empty"><span class="empty-emoji" aria-hidden="true">🧺</span>' +
+      box.innerHTML = '<div class="empty"><span class="empty-emoji" aria-hidden="true">🧺</span>' +
         '<h2>Ton frigo est vide… pour l\'instant !</h2>' +
         '<p>Ajoute au moins un ou deux ingrédients et je te trouve des idées qui changent.</p>' +
         '<button type="button" class="btn btn-primary" data-action="goto" data-tab="frigo">Remplir mon frigo</button></div>';
@@ -443,8 +451,7 @@
     var results = M.match(REC.list, fridge, basics, state.filters);
     if (!results.length) {
       var s = M.suggest(REC.list, fridge, basics, state.filters);
-      view.innerHTML = head + toolbar +
-        '<div class="empty"><span class="empty-emoji" aria-hidden="true">🫶</span>' +
+      box.innerHTML = '<div class="empty"><span class="empty-emoji" aria-hidden="true">🫶</span>' +
         '<h2>Pas encore de recette pile pour toi</h2>' +
         '<p>Ce n\'est pas grave du tout ! Voici ce qui pourrait débloquer la situation :</p>' +
         '<ul class="suggest-list">' +
@@ -462,13 +469,84 @@
     }
 
     var full = results.filter(function (x) { return !x.analysis.missingMain.length; }).length;
-    view.innerHTML = head + toolbar +
-      '<p class="result-count" role="status">' + plural(results.length, 'recette trouvée', 'recettes trouvées') +
+    box.innerHTML = '<p class="result-count" role="status">' + plural(results.length, 'recette trouvée', 'recettes trouvées') +
       (full ? ' · ' + full + ' avec tout sous la main' : '') + '</p>' +
       '<div class="recipe-grid">' + results.map(recipeCard).join('') + '</div>';
   }
 
-  function renderRecipesToolbar() { return ''; } // filtres (lot 2) et « Surprends-moi » (lot 4)
+  /* ---------- Filtres ---------- */
+  var TIME_OPTIONS = [{ v: 15, l: '< 15 min' }, { v: 30, l: '< 30 min' }, { v: 60, l: '< 1 h' }, { v: 'any', l: 'Peu importe' }];
+  var ORIG_LABELS = ['', 'Classique revisité', 'Un brin audacieux', 'Surprenant', 'Osé', 'Totalement inattendu'];
+
+  function activeFilterCount() {
+    var f = state.filters, n = 0;
+    ['diets', 'time', 'difficulty', 'originality', 'equipment'].forEach(function (k) { if (M.isFilterActive(k, f)) n++; });
+    return n;
+  }
+  function updateFilterCount() {
+    var el = $('#filter-count');
+    if (!el) return;
+    var n = activeFilterCount();
+    el.textContent = n ? n : '';
+    el.hidden = !n;
+  }
+
+  function optBox(type, name, value, label, checked) {
+    return '<label class="opt"><input type="' + type + '" name="' + name + '" value="' + value + '" data-action="filter" ' + (checked ? 'checked' : '') + '>' +
+      '<span>' + label + '</span></label>';
+  }
+
+  function renderRecipesToolbar() {
+    var f = state.filters;
+    return '<div class="recipes-toolbar">' + surpriseButton() +
+      '<button type="button" class="btn btn-secondary" data-action="toggle-filters" aria-expanded="' + !!ui.filtersOpen + '" aria-controls="filters-panel">' +
+      '⚙️ Filtres <span class="count-pill" id="filter-count" hidden></span> <span aria-hidden="true">' + (ui.filtersOpen ? '▲' : '▼') + '</span></button></div>' +
+      '<div id="filters-panel" class="filters card"' + (ui.filtersOpen ? '' : ' hidden') + '>' +
+      '<fieldset><legend>Régime</legend><div class="opts">' +
+      REC.diets.map(function (d) { return optBox('checkbox', 'diets', d.id, d.e + ' ' + d.name, f.diets.indexOf(d.id) !== -1); }).join('') +
+      '</div></fieldset>' +
+      '<fieldset><legend>Temps total</legend><div class="opts">' +
+      TIME_OPTIONS.map(function (t) { return optBox('radio', 'time', t.v, t.l, String(f.time) === String(t.v)); }).join('') +
+      '</div></fieldset>' +
+      '<fieldset><legend>Difficulté <span class="muted small">(aucune cochée = toutes)</span></legend><div class="opts">' +
+      [1, 2, 3].map(function (d) { return optBox('checkbox', 'difficulty', d, ['', '🙂 ', '😎 ', '👨‍🍳 '][d] + REC.difficulties[d], f.difficulty.indexOf(d) !== -1); }).join('') +
+      '</div></fieldset>' +
+      '<fieldset><legend><label for="f-orig">Niveau d\'originalité minimum</label></legend>' +
+      '<input id="f-orig" class="range" type="range" min="1" max="5" step="1" value="' + f.originality + '" data-action="filter" name="originality" ' +
+      'aria-valuetext="' + f.originality + ' — ' + ORIG_LABELS[f.originality] + '">' +
+      '<div class="range-labels"><span>1 · Classique revisité</span><span>5 · Totalement inattendu</span></div>' +
+      '<p class="range-value" id="orig-value">' + originalityDots(f.originality) + ' ' + ORIG_LABELS[f.originality] + (f.originality > 1 ? ' et plus' : ' (tout afficher)') + '</p></fieldset>' +
+      '<fieldset><legend>Nombre de personnes</legend>' +
+      '<div class="persons-ctrl" role="group" aria-label="Nombre de personnes">' +
+      '<button type="button" class="round-btn" data-action="filter-persons" data-delta="-1" aria-label="Une personne de moins"' + (f.persons <= 1 ? ' disabled' : '') + '>−</button>' +
+      '<output id="f-persons" aria-live="polite">' + plural(f.persons, 'personne') + '</output>' +
+      '<button type="button" class="round-btn" data-action="filter-persons" data-delta="1" aria-label="Une personne de plus"' + (f.persons >= 8 ? ' disabled' : '') + '>+</button>' +
+      '</div><p class="muted small" style="margin:4px 0 0">Les quantités des recettes s\'adaptent automatiquement.</p></fieldset>' +
+      '<fieldset><legend>Équipement disponible</legend><div class="opts">' +
+      REC.equipment.map(function (e) { return optBox('checkbox', 'equipment', e.id, e.e + ' ' + e.name, f.equipment.indexOf(e.id) !== -1); }).join('') +
+      '</div></fieldset>' +
+      '<button type="button" class="link-btn" data-action="reset-filters">Réinitialiser les filtres</button>' +
+      '</div>';
+  }
+
+  function surpriseButton() { return ''; } // lot 4
+
+  function readFilter(el) {
+    var name = el.name, f = state.filters;
+    if (name === 'diets' || name === 'equipment' || name === 'difficulty') {
+      f[name] = $all('#filters-panel input[name="' + name + '"]:checked').map(function (i) {
+        return name === 'difficulty' ? Number(i.value) : i.value;
+      });
+    } else if (name === 'time') {
+      f.time = el.value === 'any' ? 'any' : Number(el.value);
+    } else if (name === 'originality') {
+      f.originality = Number(el.value);
+      el.setAttribute('aria-valuetext', f.originality + ' — ' + ORIG_LABELS[f.originality]);
+      $('#orig-value').innerHTML = originalityDots(f.originality) + ' ' + ORIG_LABELS[f.originality] + (f.originality > 1 ? ' et plus' : ' (tout afficher)');
+    }
+    save();
+    renderResults();
+  }
 
   /* =========================================================
      6. FICHE RECETTE
@@ -708,8 +786,32 @@
     'cook-done': function () { onCookFinished(); },
     relax: function (el) {
       var key = el.getAttribute('data-key'), d = M.defaultFilters();
-      state.filters[key] = d[key];
-      save(); render(); toast('Filtre assoupli 🙂');
+      if (key === 'all') { d.persons = state.filters.persons; state.filters = d; }
+      else state.filters[key] = d[key];
+      save(); render(); toast(key === 'all' ? 'Filtres réinitialisés 🙂' : 'Filtre assoupli 🙂');
+    },
+    'toggle-filters': function (el) {
+      ui.filtersOpen = !ui.filtersOpen;
+      $('#filters-panel').hidden = !ui.filtersOpen;
+      el.setAttribute('aria-expanded', String(ui.filtersOpen));
+      el.lastElementChild.textContent = ui.filtersOpen ? '▲' : '▼';
+    },
+    'filter-persons': function (el) {
+      var f = state.filters;
+      f.persons = Math.min(8, Math.max(1, f.persons + Number(el.getAttribute('data-delta'))));
+      save();
+      $('#f-persons').textContent = plural(f.persons, 'personne');
+      $all('#filters-panel [data-action="filter-persons"]').forEach(function (b) {
+        var d = Number(b.getAttribute('data-delta'));
+        b.disabled = (d < 0 && f.persons <= 1) || (d > 0 && f.persons >= 8);
+      });
+    },
+    'reset-filters': function () {
+      var persons = state.filters.persons;
+      state.filters = M.defaultFilters();
+      state.filters.persons = persons;
+      save(); renderRecettes(); toast('Filtres réinitialisés');
+      var b = $('[data-action="toggle-filters"]'); if (b) b.focus();
     },
     'add-suggested': function (el) {
       var id = el.getAttribute('data-id');
@@ -747,7 +849,10 @@
       changeHandlers[name](el);
     }
   });
-  var changeHandlers = {};
+  var changeHandlers = { filter: readFilter };
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'f-orig') readFilter(e.target);
+  });
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
