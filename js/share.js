@@ -1,14 +1,13 @@
-/* Rest'eco — Partage
- * - image au format story (1080 × 1920) dessinée dans un canvas
- * - partage via Web Share API, sinon téléchargement
- * - lien « Défier un ami » qui ouvre directement une recette (?recette=id)
+/* Rest'eco : partage
+ * Image au format story (1080 × 1920) dessinée dans un canvas.
+ * Partage avec la Web Share API, sinon téléchargement.
+ * Lien « Défier un ami » qui ouvre directement une recette (?recette=id).
  */
 (function (root) {
   'use strict';
 
   var W = 1080, H = 1920;
-  var C = { cream: '#FBF5EC', beige: '#F3E6D3', terra: '#C2603E', terraInk: '#A84E2F', sage: '#8A9A6B', choco: '#3E2C23', choco2: '#6B5A4E', gold: '#D9A03F', white: '#FFFFFF' };
-  var EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  var C = { cream: '#FBF5EC', beige: '#F3E6D3', beige2: '#EADAC2', terraInk: '#A84E2F', choco: '#3E2C23', choco2: '#6B5A4E', white: '#FFFFFF' };
 
   function loadFonts() {
     try {
@@ -19,6 +18,21 @@
         document.fonts.load('700 40px Nunito')
       ]).catch(function () {});
     } catch (e) { return Promise.resolve(); }
+  }
+
+  /** Charge une image ; renvoie null si elle n'est pas disponible. */
+  function loadImage(src) {
+    return new Promise(function (resolve) {
+      if (!src) { resolve(null); return; }
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
+  }
+  function svgUrl(svg) {
+    if (svg.indexOf('xmlns=') === -1) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -43,100 +57,100 @@
     return lines;
   }
 
+  /** Dessine une image en la recadrant pour remplir la zone (comme object-fit: cover). */
+  function drawCover(ctx, img, x, y, w, h) {
+    var s = Math.max(w / img.width, h / img.height);
+    var sw = w / s, sh = h / s;
+    ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+  }
+
   /**
    * Dessine l'image de partage.
-   * opts = { kicker, title, subtitle, emoji, c1, c2, stats: [{ e, value, label }] }
+   * opts = { kicker, title, subtitle, photo, bigText, medal, stats: [{ value, label }] }
    */
   function drawStory(opts) {
-    return loadFonts().then(function () {
+    var logoSrc = 'icons/logo.svg';
+    return Promise.all([loadFonts(), loadImage(opts.photo), loadImage(opts.medal ? svgUrl(opts.medal) : null), loadImage(logoSrc)]).then(function (res) {
+      var photo = res[1], medal = res[2], logo = res[3];
       var canvas = document.createElement('canvas');
       canvas.width = W; canvas.height = H;
       var ctx = canvas.getContext('2d');
+      ctx.textAlign = 'center';
 
-      // Fond crème
       ctx.fillStyle = C.cream;
       ctx.fillRect(0, 0, W, H);
 
-      // Grand visuel en haut (couleur de l'univers)
-      var g = ctx.createRadialGradient(330, 260, 40, 540, 520, 900);
-      g.addColorStop(0, opts.c2 || '#E59A5C');
-      g.addColorStop(1, opts.c1 || C.terra);
-      ctx.fillStyle = g;
-      roundRect(ctx, 0, -60, W, 1020, 90);
-      ctx.fill();
-      ctx.save();
-      ctx.clip();
-      ctx.fillStyle = 'rgba(255,255,255,0.14)';
-      ctx.beginPath(); ctx.arc(930, 120, 260, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(110, 860, 180, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-
-      // Étiquette en haut
-      ctx.font = '800 40px Nunito, sans-serif';
-      var kicker = (opts.kicker || '').toUpperCase();
-      var kw = ctx.measureText(kicker).width + 80;
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      roundRect(ctx, (W - kw) / 2, 120, kw, 84, 42); ctx.fill();
-      ctx.fillStyle = C.choco; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(kicker, W / 2, 163);
-
-      // Emoji géant
-      ctx.font = '380px ' + EMOJI_FONT;
-      ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
-      ctx.fillText(opts.emoji || '🍽', W / 2, 570);
-      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-
-      // Titre
-      ctx.fillStyle = C.choco;
-      ctx.font = '700 92px Fraunces, Georgia, serif';
-      ctx.textBaseline = 'alphabetic';
-      var lines = wrap(ctx, opts.title || '', 920).slice(0, 3);
-      var y = 1110;
-      lines.forEach(function (l) { ctx.fillText(l, W / 2, y); y += 104; });
-
-      // Sous-titre
-      if (opts.subtitle) {
-        ctx.fillStyle = C.choco2;
-        ctx.font = '700 44px Nunito, sans-serif';
-        wrap(ctx, opts.subtitle, 900).slice(0, 2).forEach(function (l) { ctx.fillText(l, W / 2, y + 6); y += 58; });
+      // Visuel du haut : photo, sinon aplat avec médaille, niveau ou nom du plat
+      var VH = 1080;
+      if (photo) {
+        drawCover(ctx, photo, 0, 0, W, VH);
+      } else {
+        ctx.fillStyle = C.beige;
+        ctx.fillRect(0, 0, W, VH);
+        if (medal) {
+          ctx.drawImage(medal, (W - 520) / 2, (VH - 520) / 2, 520, 520);
+        } else if (opts.bigText) {
+          ctx.fillStyle = C.terraInk;
+          ctx.beginPath(); ctx.arc(W / 2, VH / 2, 240, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = C.white; ctx.textBaseline = 'middle';
+          ctx.font = '700 260px Fraunces, Georgia, serif';
+          ctx.fillText(opts.bigText, W / 2, VH / 2 + 10);
+        } else {
+          ctx.fillStyle = C.choco; ctx.textBaseline = 'middle';
+          ctx.font = '700 110px Fraunces, Georgia, serif';
+          var big = wrap(ctx, opts.title || '', 860).slice(0, 4);
+          var by = VH / 2 - (big.length - 1) * 64;
+          big.forEach(function (l) { ctx.fillText(l, W / 2, by); by += 128; });
+        }
       }
 
-      // Cartes de statistiques
+      // Étiquette
+      ctx.textBaseline = 'middle';
+      ctx.font = '800 36px Nunito, sans-serif';
+      var kicker = (opts.kicker || '').toUpperCase();
+      var kw = ctx.measureText(kicker).width + 72;
+      ctx.fillStyle = C.terraInk;
+      roundRect(ctx, (W - kw) / 2, VH - 40, kw, 80, 40); ctx.fill();
+      ctx.fillStyle = C.white;
+      ctx.fillText(kicker, W / 2, VH);
+
+      // Titre et sous-titre
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = C.choco;
+      ctx.font = '700 80px Fraunces, Georgia, serif';
+      var lines = wrap(ctx, opts.title || '', 920).slice(0, 2);
+      var y = VH + 160;
+      lines.forEach(function (l) { ctx.fillText(l, W / 2, y); y += 92; });
+      if (opts.subtitle) {
+        ctx.fillStyle = C.choco2;
+        ctx.font = '700 38px Nunito, sans-serif';
+        wrap(ctx, opts.subtitle, 900).slice(0, 2).forEach(function (l) { ctx.fillText(l, W / 2, y + 4); y += 52; });
+      }
+
+      // Chiffres
       var stats = (opts.stats || []).slice(0, 2);
       if (stats.length) {
-        var cw = stats.length === 1 ? 600 : 440, gap = 40;
+        var cw = stats.length === 1 ? 560 : 440, gap = 32;
         var total = stats.length * cw + (stats.length - 1) * gap;
-        var x0 = (W - total) / 2, cy = Math.max(y + 40, 1380);
+        var x0 = (W - total) / 2, cy = Math.max(y + 32, 1470);
         stats.forEach(function (s, i) {
           var x = x0 + i * (cw + gap);
           ctx.fillStyle = C.white;
-          ctx.shadowColor = 'rgba(62,44,35,0.12)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
-          roundRect(ctx, x, cy, cw, 230, 44); ctx.fill();
-          ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-          ctx.font = '64px ' + EMOJI_FONT;
-          ctx.fillText(s.e, x + cw / 2, cy + 80);
+          roundRect(ctx, x, cy, cw, 180, 24); ctx.fill();
           ctx.fillStyle = C.terraInk;
-          ctx.font = '700 58px Fraunces, Georgia, serif';
-          ctx.fillText(s.value, x + cw / 2, cy + 160);
+          ctx.font = '700 56px Fraunces, Georgia, serif';
+          ctx.fillText(s.value, x + cw / 2, cy + 92);
           ctx.fillStyle = C.choco2;
-          ctx.font = '700 32px Nunito, sans-serif';
-          ctx.fillText(s.label, x + cw / 2, cy + 205);
+          ctx.font = '700 30px Nunito, sans-serif';
+          ctx.fillText(s.label, x + cw / 2, cy + 142);
         });
       }
 
       // Logo et signature
-      var ly = 1720;
-      ctx.fillStyle = C.terra;
-      roundRect(ctx, W / 2 - 230, ly - 52, 104, 104, 28); ctx.fill();
-      ctx.font = '62px ' + EMOJI_FONT; ctx.textBaseline = 'middle';
-      ctx.fillText('🥕', W / 2 - 178, ly + 4);
-      ctx.fillStyle = C.choco; ctx.textAlign = 'left';
-      ctx.font = '700 72px Fraunces, Georgia, serif';
-      ctx.fillText("Rest'eco", W / 2 - 104, ly - 6);
-      ctx.fillStyle = C.choco2; ctx.font = '700 30px Nunito, sans-serif';
-      ctx.fillText("Cuisine ce qu'il te reste", W / 2 - 102, ly + 50);
-      ctx.textAlign = 'center';
+      if (logo) ctx.drawImage(logo, (W - 340) / 2, 1748, 340, 72);
+      else { ctx.fillStyle = C.choco; ctx.font = '700 64px Fraunces, Georgia, serif'; ctx.fillText('Rest’eco', W / 2, 1806); }
+      ctx.fillStyle = C.choco2; ctx.font = '700 28px Nunito, sans-serif';
+      ctx.fillText('Cuisine ce qu’il te reste', W / 2, 1866);
       return canvas;
     });
   }
@@ -167,7 +181,7 @@
         var ok = false;
         try { ok = navigator.canShare({ files: [file] }); } catch (e) { ok = false; }
         if (ok) {
-          return navigator.share({ files: [file], title: "Rest'eco", text: text }).then(function () { return 'shared'; }, function (err) {
+          return navigator.share({ files: [file], title: 'Rest’eco', text: text }).then(function () { return 'shared'; }, function (err) {
             if (err && err.name === 'AbortError') return 'cancelled';
             download(blob, filename); return 'downloaded';
           });

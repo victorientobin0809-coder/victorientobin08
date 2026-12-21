@@ -1,4 +1,4 @@
-/* Rest'eco — Algorithme de correspondance
+/* Rest'eco : algorithme de correspondance
  * - normalisation du texte (accents, majuscules, ponctuation)
  * - recherche / autocomplétion avec synonymes
  * - score d'une recette selon le frigo
@@ -166,8 +166,8 @@
     { key: 'diets', label: 'tes régimes alimentaires', reset: function (f) { f.diets = []; } },
     { key: 'time', label: 'le temps de préparation', reset: function (f) { f.time = 'any'; } },
     { key: 'difficulty', label: 'la difficulté', reset: function (f) { f.difficulty = []; } },
-    { key: 'originality', label: 'le niveau d\'originalité', reset: function (f) { f.originality = 1; } },
-    { key: 'equipment', label: 'l\'équipement', reset: function (f) { f.equipment = defaultFilters().equipment; } }
+    { key: 'originality', label: 'le niveau d’originalité', reset: function (f) { f.originality = 1; } },
+    { key: 'equipment', label: 'l’équipement', reset: function (f) { f.equipment = defaultFilters().equipment; } }
   ];
 
   function isFilterActive(key, f) {

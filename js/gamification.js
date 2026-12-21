@@ -1,4 +1,4 @@
-/* Rest'eco — Gamification (fonctions « pures », sans affichage, faciles à tester)
+/* Rest'eco : gamification (fonctions pures, sans affichage, faciles à tester)
  * XP, niveaux, statistiques du bilan, badges à paliers.
  */
 (function (root) {
@@ -10,17 +10,17 @@
     PER_FRIDGE: 10,    // par ingrédient du frigo utilisé (anti-gaspi)
     NEW_ORIGIN: 30,    // première recette d'une nouvelle origine
     CHALLENGE: 100,    // défi de la semaine réussi
-    DAILY_CAP: 3       // nombre de « J'ai cuisiné ça ! » par jour qui rapportent de l'XP
+    DAILY_CAP: 3       // nombre de plats par jour qui rapportent de l'XP
   };
 
   var LEVELS = [
-    { name: 'Commis', min: 0, e: '🥄' },
-    { name: 'Apprenti', min: 150, e: '🔪' },
-    { name: 'Cuisinier', min: 400, e: '🍳' },
-    { name: 'Chef de partie', min: 800, e: '🥘' },
-    { name: 'Sous-chef', min: 1400, e: '👨‍🍳' },
-    { name: 'Chef', min: 2200, e: '🎖️' },
-    { name: 'Chef étoilé', min: 3500, e: '⭐' }
+    { name: 'Commis', min: 0 },
+    { name: 'Apprenti', min: 150 },
+    { name: 'Cuisinier', min: 400 },
+    { name: 'Chef de partie', min: 800 },
+    { name: 'Sous-chef', min: 1400 },
+    { name: 'Chef', min: 2200 },
+    { name: 'Chef étoilé', min: 3500 }
   ];
 
   function dayKey(d) {
@@ -37,7 +37,6 @@
     return {
       index: i,
       name: cur.name,
-      e: cur.e,
       min: cur.min,
       next: next,
       xp: xp,
@@ -61,9 +60,9 @@
   function cookXP(recipe, fridgeUsed, isNewOrigin, cooksToday) {
     if (cooksToday >= XP.DAILY_CAP) return { total: 0, parts: [], capped: true };
     var parts = [{ label: 'Plat fait maison', xp: XP.COOK }];
-    if (recipe.originality >= 4) parts.push({ label: 'Recette audacieuse', xp: XP.ORIGINAL });
+    if (recipe.originality >= 4) parts.push({ label: 'Recette originale', xp: XP.ORIGINAL });
     if (fridgeUsed > 0) parts.push({ label: fridgeUsed + ' ingrédient' + (fridgeUsed > 1 ? 's' : '') + ' du frigo sauvé' + (fridgeUsed > 1 ? 's' : ''), xp: XP.PER_FRIDGE * fridgeUsed });
-    if (isNewOrigin) parts.push({ label: 'Nouvelle origine : ' + recipe.origin, xp: XP.NEW_ORIGIN });
+    if (isNewOrigin) parts.push({ label: 'Nouvelle origine\u00a0: ' + recipe.origin, xp: XP.NEW_ORIGIN });
     return { total: parts.reduce(function (s, p) { return s + p.xp; }, 0), parts: parts, capped: false };
   }
 
@@ -113,13 +112,13 @@
   var TIER_LABELS = { bronze: 'Bronze', argent: 'Argent', or: 'Or' };
 
   var BADGES = [
-    { id: 'premier', name: 'Premier plat maison', e: '🍳', metric: 'meals', tiers: [1], unit: 'plat', desc: 'Cuisine ta toute première recette.' },
-    { id: 'repas', name: 'Anti-fast-food', e: '🍔', metric: 'meals', tiers: [5, 20, 50], unit: 'repas maison', desc: 'Des repas faits maison plutôt qu\'au fast-food.' },
-    { id: 'euros', name: 'Tirelire', e: '💰', metric: 'saved', tiers: [20, 100, 300], unit: '€ économisés', desc: 'L\'argent gardé dans ta poche.' },
-    { id: 'origines', name: 'Tour du monde', e: '🌍', metric: 'originCount', tiers: [3, 8, 15], unit: 'origines', desc: 'Des cuisines de pays et régions différents.' },
-    { id: 'serie', name: 'En feu', e: '🔥', metric: 'bestStreak', tiers: [3, 7, 14], unit: 'jours d\'affilée', desc: 'Cuisine plusieurs jours de suite.' },
-    { id: 'audace', name: 'Audacieux', e: '🎲', metric: 'orig5', tiers: [1, 5, 15], unit: 'recettes d\'originalité 5', desc: 'Ose les recettes les plus inattendues.' },
-    { id: 'semaine', name: 'Semaine parfaite', e: '🏆', metric: 'perfectWeeks', tiers: [1, 3, 8], unit: 'semaines parfaites', desc: 'Réussis les 3 défis d\'une même semaine.' }
+    { id: 'premier', name: 'Premier plat', icon: 'chef-hat', metric: 'meals', tiers: [1], unit: 'plat', desc: 'Cuisine ta première recette.' },
+    { id: 'repas', name: 'Fait maison', icon: 'cooking-pot', metric: 'meals', tiers: [5, 20, 50], unit: 'repas maison', desc: 'Repas cuisinés au lieu d’être achetés.' },
+    { id: 'euros', name: 'Économies', icon: 'piggy-bank', metric: 'saved', tiers: [20, 100, 300], unit: '€ économisés', desc: 'Argent économisé par rapport au fast-food.' },
+    { id: 'origines', name: 'Tour du monde', icon: 'globe', metric: 'originCount', tiers: [3, 8, 15], unit: 'origines', desc: 'Cuisines de pays et de régions différents.' },
+    { id: 'serie', name: 'Régularité', icon: 'calendar-check', metric: 'bestStreak', tiers: [3, 7, 14], unit: 'jours d’affilée', desc: 'Jours consécutifs avec un plat cuisiné.' },
+    { id: 'audace', name: 'Curiosité', icon: 'sparkles', metric: 'orig5', tiers: [1, 5, 15], unit: 'recettes d’originalité 5', unit1: 'recette d’originalité 5', desc: 'Recettes les plus inattendues de l’appli.' },
+    { id: 'semaine', name: 'Semaine parfaite', icon: 'trophy', metric: 'perfectWeeks', tiers: [1, 3, 8], unit: 'semaines parfaites', unit1: 'semaine parfaite', desc: 'Les 3 défis d’une même semaine réussis.' }
   ];
 
   /** Palier atteint pour chaque badge (0 = pas encore). */
@@ -148,27 +147,27 @@
   /* ---------- Défis de la semaine ---------- */
   // Chaque défi : test sur un plat (match) ou calcul sur toute la semaine (value)
   var CHALLENGES = [
-    { id: 'cook3', e: '🍽', title: 'Cuisine 3 plats faits maison cette semaine', target: 3, value: function (es) { return es.length; } },
-    { id: 'cook5', e: '🏃', title: 'Enchaîne 5 plats faits maison cette semaine', target: 5, value: function (es) { return es.length; } },
-    { id: 'orig5', e: '🎲', title: 'Teste une recette d\'originalité 5', target: 1, match: function (e, r) { return r.originality === 5; } },
-    { id: 'orig4x2', e: '✨', title: 'Cuisine 2 recettes d\'originalité 4 ou plus', target: 2, match: function (e, r) { return r.originality >= 4; } },
-    { id: 'fridge4', e: '🧺', title: 'Utilise au moins 4 ingrédients de ton frigo dans une seule recette', target: 1, match: function (e) { return (e.fromFridge || []).length >= 4; } },
-    { id: 'fridge10', e: '♻️', title: 'Sauve 10 ingrédients de ton frigo cette semaine', target: 10, value: function (es) { return es.reduce(function (s, e) { return s + (e.fromFridge || []).length; }, 0); } },
-    { id: 'vege', e: '🥕', title: 'Cuisine un plat végétarien', target: 1, match: function (e, r) { return r.diets.indexOf('vegetarien') !== -1; } },
-    { id: 'vegan', e: '🌱', title: 'Cuisine un plat vegan', target: 1, match: function (e, r) { return r.diets.indexOf('vegan') !== -1; } },
-    { id: 'neworigin', e: '🧭', title: 'Explore une nouvelle origine', target: 1, match: function (e) { return !!e.newOrigin; } },
-    { id: 'monde2', e: '🌍', title: 'Cuisine 2 recettes du monde', target: 2, match: function (e, r) { return r.universe === 'monde'; } },
-    { id: 'street', e: '🍔', title: 'Remplace un fast-food par une street food maison', target: 1, match: function (e, r) { return r.universe === 'street'; } },
-    { id: 'healthy', e: '🥗', title: 'Cuisine une recette healthy et créative', target: 1, match: function (e, r) { return r.universe === 'healthy'; } },
-    { id: 'france', e: '🥖', title: 'Revisite un classique français', target: 1, match: function (e, r) { return r.universe === 'france'; } },
-    { id: 'quick', e: '⚡', title: 'Cuisine un plat prêt en 20 minutes maximum', target: 1, match: function (e, r) { return r.totalTime <= 20; } },
-    { id: 'nocook', e: '🧊', title: 'Prépare une recette sans cuisson', target: 1, match: function (e, r) { return r.equipment.length === 0; } },
-    { id: 'oven', e: '♨️', title: 'Allume le four pour une recette', target: 1, match: function (e, r) { return r.equipment.indexOf('four') !== -1; } },
-    { id: 'chef', e: '😎', title: 'Relève une recette de niveau moyen ou chef', target: 1, match: function (e, r) { return r.difficulty >= 2; } },
-    { id: 'family', e: '👨‍👩‍👧', title: 'Cuisine pour 4 personnes ou plus', target: 1, match: function (e) { return (e.persons || 0) >= 4; } },
-    { id: 'origins2', e: '✈️', title: 'Goûte 2 origines différentes', target: 2, value: function (es, byId) { var o = {}; es.forEach(function (e) { o[byId[e.id].origin] = 1; }); return Object.keys(o).length; } },
-    { id: 'cheap', e: '🪙', title: 'Cuisine un plat à 1,50 € ou moins par personne', target: 1, match: function (e, r) { return r.costPerPortion <= 1.5; } },
-    { id: 'days3', e: '📅', title: 'Cuisine 3 jours différents', target: 3, value: function (es) { var d = {}; es.forEach(function (e) { d[dayKey(e.date)] = 1; }); return Object.keys(d).length; } }
+    { id: 'cook3', icon: 'cooking-pot', title: 'Cuisine 3 plats faits maison cette semaine', target: 3, value: function (es) { return es.length; } },
+    { id: 'cook5', icon: 'cooking-pot', title: 'Cuisine 5 plats faits maison cette semaine', target: 5, value: function (es) { return es.length; } },
+    { id: 'orig5', icon: 'sparkles', title: 'Cuisine une recette d’originalité 5', target: 1, match: function (e, r) { return r.originality === 5; } },
+    { id: 'orig4x2', icon: 'sparkles', title: 'Cuisine 2 recettes d’originalité 4 ou plus', target: 2, match: function (e, r) { return r.originality >= 4; } },
+    { id: 'fridge4', icon: 'refrigerator', title: 'Utilise 4 ingrédients de ton frigo dans une même recette', target: 1, match: function (e) { return (e.fromFridge || []).length >= 4; } },
+    { id: 'fridge10', icon: 'recycle', title: 'Utilise 10 ingrédients de ton frigo cette semaine', target: 10, value: function (es) { return es.reduce(function (s, e) { return s + (e.fromFridge || []).length; }, 0); } },
+    { id: 'vege', icon: 'carrot', title: 'Cuisine un plat végétarien', target: 1, match: function (e, r) { return r.diets.indexOf('vegetarien') !== -1; } },
+    { id: 'vegan', icon: 'leaf', title: 'Cuisine un plat vegan', target: 1, match: function (e, r) { return r.diets.indexOf('vegan') !== -1; } },
+    { id: 'neworigin', icon: 'compass', title: 'Cuisine une recette d’une origine nouvelle pour toi', target: 1, match: function (e) { return !!e.newOrigin; } },
+    { id: 'monde2', icon: 'globe', title: 'Cuisine 2 recettes du monde', target: 2, match: function (e, r) { return r.universe === 'monde'; } },
+    { id: 'street', icon: 'sandwich', title: 'Cuisine une recette street food', target: 1, match: function (e, r) { return r.universe === 'street'; } },
+    { id: 'healthy', icon: 'salad', title: 'Cuisine une recette healthy', target: 1, match: function (e, r) { return r.universe === 'healthy'; } },
+    { id: 'france', icon: 'croissant', title: 'Cuisine une recette française revisitée', target: 1, match: function (e, r) { return r.universe === 'france'; } },
+    { id: 'quick', icon: 'timer', title: 'Cuisine un plat prêt en 20\u00a0min ou moins', target: 1, match: function (e, r) { return r.totalTime <= 20; } },
+    { id: 'nocook', icon: 'snowflake', title: 'Prépare une recette sans cuisson', target: 1, match: function (e, r) { return r.equipment.length === 0; } },
+    { id: 'oven', icon: 'heater', title: 'Cuisine une recette au four', target: 1, match: function (e, r) { return r.equipment.indexOf('four') !== -1; } },
+    { id: 'chef', icon: 'chef-hat', title: 'Réussis une recette de niveau moyen ou chef', target: 1, match: function (e, r) { return r.difficulty >= 2; } },
+    { id: 'family', icon: 'users', title: 'Cuisine pour 4\u00a0personnes ou plus', target: 1, match: function (e) { return (e.persons || 0) >= 4; } },
+    { id: 'origins2', icon: 'map', title: 'Cuisine des recettes de 2 origines différentes', target: 2, value: function (es, byId) { var o = {}; es.forEach(function (e) { o[byId[e.id].origin] = 1; }); return Object.keys(o).length; } },
+    { id: 'cheap', icon: 'euro', title: 'Cuisine un plat à 1,50\u00a0€ ou moins par personne', target: 1, match: function (e, r) { return r.costPerPortion <= 1.5; } },
+    { id: 'days3', icon: 'calendar', title: 'Cuisine 3 jours différents', target: 3, value: function (es) { var d = {}; es.forEach(function (e) { d[dayKey(e.date)] = 1; }); return Object.keys(d).length; } }
   ];
 
   /** Lundi de la semaine d'une date (clé « AAAA-MM-JJ »). */
@@ -226,7 +225,7 @@
   function passport(recipes, cookLog, byId) {
     var origins = {};
     recipes.forEach(function (r) {
-      if (!origins[r.origin]) origins[r.origin] = { origin: r.origin, flag: r.flag, recipes: 0, first: null };
+      if (!origins[r.origin]) origins[r.origin] = { origin: r.origin, code: r.code, recipes: 0, first: null };
       origins[r.origin].recipes++;
     });
     cookLog.forEach(function (c) {

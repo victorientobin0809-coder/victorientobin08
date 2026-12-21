@@ -1,136 +1,150 @@
-# 🥕 Rest'eco — Cuisine ce qu'il te reste
+# Rest’eco, cuisine ce qu’il te reste
 
-> Des recettes originales avec les restes de ton frigo : moins de gaspillage, moins de fast-food, plus de plaisir.
-
-Rest'eco est une application web réalisée dans le cadre d'un projet d'école. Elle fonctionne sur téléphone et sur ordinateur, s'installe comme une vraie application et marche même sans connexion.
-
----
+Rest’eco propose des recettes à partir des ingrédients qu’il te reste dans ton frigo et tes placards. L’application a été réalisée pour un projet d’école. Elle fonctionne sur téléphone et sur ordinateur, s’installe comme une application et reste utilisable sans connexion.
 
 ## 1. Présentation
 
-### Le problème
-Le soir, on ouvre le frigo, on voit « trois trucs qui traînent » et on finit par commander un fast-food. Résultat : des aliments jetés, de l'argent dépensé et des repas toujours pareils.
+### Le constat
+Le soir, il reste souvent quelques produits dans le frigo, pas assez pour une idée de repas. On finit par commander. Des aliments sont jetés et le budget en pâtit.
 
-En France, environ **10 millions de tonnes** de nourriture sont perdues ou gaspillées chaque année, soit à peu près **150 kg par habitant**. Leur valeur théorique est estimée à **16 milliards d'euros**, et leur production représente **15,3 millions de tonnes d'équivalent CO₂**, soit environ 3 % des émissions du pays *(ADEME, 2016 ; voir les sources plus bas)*.
+En France, environ **10 millions de tonnes** de nourriture sont perdues ou gaspillées chaque année, soit près de **150 kg par habitant**. Leur valeur théorique est estimée à **16 milliards d’euros**. Leur production représente **15,3 millions de tonnes d’équivalent CO₂**, soit environ 3 % des émissions du pays (ADEME, 2016 ; sources en partie 9).
 
-### La solution
-Tu indiques ce qu'il te reste. Rest'eco te propose des recettes **réalisables tout de suite**, **originales** (cuisines du monde, classiques français revisités, street food maison, idées healthy) et **adaptées à tes envies** (régime, temps, matériel…). Un petit système de jeu (XP, niveaux, badges, défis) donne envie de revenir cuisiner.
-
-### Pour qui ?
-Pour tout le monde : étudiants, actifs pressés, familles… bref, toute personne qui a un frigo et l'envie de mieux manger sans se compliquer la vie.
-
----
+### Ce que fait l’appli
+Tu indiques ce que tu as. Rest’eco affiche les recettes que tu peux préparer tout de suite, ou presque, et t’indique ce qu’il manque. Les recettes viennent de quatre univers : cuisines du monde, cuisine française revisitée, street food maison, healthy. Des niveaux, des badges et des défis hebdomadaires suivent ta progression.
 
 ## 2. Fonctionnalités
 
 **Mon frigo**
-- Recherche d'ingrédients avec **autocomplétion** sur un référentiel de 186 ingrédients, classés en 8 catégories.
-- Reconnaissance des **synonymes et variantes**, sans tenir compte des accents ni des majuscules (« spaghetti » ou « penne » comptent comme « pâtes », « crème fraîche » comme « crème »…).
-- Ajout rapide par grille de boutons, étiquettes supprimables, bouton « Vider le frigo ».
-- Liste « **Basiques toujours dispo** » (sel, poivre, huile, eau, sucre, farine) modifiable : ces produits ne sont jamais comptés comme manquants.
+- Recherche avec suggestions dans un référentiel de 186 ingrédients classés en 8 catégories.
+- Synonymes reconnus, sans tenir compte des accents ni des majuscules. « Spaghetti » ou « penne » comptent comme « pâtes ».
+- Ajout rapide par catégorie, suppression d’un ingrédient ou du frigo entier.
+- Basiques toujours disponibles (sel, poivre, huile, eau, sucre, farine), modifiables. Ils ne sont jamais comptés comme manquants.
 
 **Recettes**
-- **64 recettes** réelles et réalisables, 16 par univers : Cuisines du monde, Cuisine française revisitée, Street food maison, Healthy et créatif.
-- Algorithme de correspondance : les ingrédients principaux comptent 3 fois plus que les optionnels. Seules les recettes auxquelles il manque **2 ingrédients principaux au maximum** s'affichent, triées par score puis par originalité. Chaque carte indique « Tu as tout ! » ou « Il te manque 1 ingrédient ».
-- **Filtres** mémorisés : régime (végétarien, vegan, sans gluten, sans lactose, sans porc), temps, difficulté, niveau d'originalité de 1 à 5, nombre de personnes de 1 à 8 (les quantités s'ajustent) et équipement.
-- Aucun résultat ? L'appli propose un filtre à assouplir ou l'ingrédient précis qui débloquerait le plus de recettes.
-- Bouton **🎲 Surprends-moi**, qui tire au sort une recette très originale (niveau 4 ou 5) avec une animation de révélation.
+- 64 recettes, 16 par univers, rédigées comme dans un livre de cuisine : quantités, durées et repères de cuisson.
+- Les ingrédients principaux comptent trois fois plus que les facultatifs. Une recette s’affiche s’il lui manque au plus deux ingrédients principaux. Le tri se fait par score, puis par originalité.
+- Filtres enregistrés : régime, temps, difficulté, originalité de 1 à 5, nombre de personnes de 1 à 8 et équipement.
+- Sans résultat, l’appli propose un filtre à assouplir ou l’ingrédient qui débloque le plus de recettes.
+- « Surprends-moi » tire au sort une recette d’originalité 4 ou 5.
 
 **Fiche recette**
-- Ingrédients en couleur (possédé, manquant, optionnel) et quantités ajustées au nombre de personnes.
-- Étapes à cocher, encadrés « Pourquoi ça change » et « Astuce anti-gaspi ».
-- **Mode cuisine** : gros texte, une étape par écran, écran qui reste allumé si le navigateur le permet.
-- Favoris, ajout des manquants à la liste de courses, « J'ai cuisiné ça ! » et « Défier un ami ».
+- Grande photo, puis une ligne d’informations : temps, personnes, difficulté.
+- Onglets « Ingrédients » et « Étapes ». Les quantités suivent le nombre de personnes. Chaque ingrédient indique « Dans ton frigo », « À acheter » ou « Facultatif ».
+- Encadrés « Anti-gaspi » et « Astuce ».
+- Mode cuisson : une étape par écran en grand texte. L’écran reste allumé si le navigateur le permet.
+- Favoris, ajout des manquants à la liste de courses, « J’ai cuisiné ce plat » et « Défier un ami ».
 
 **Favoris, historique et courses**
-- Recettes favorites, les 20 dernières recettes consultées et les recettes cuisinées, avec la date.
-- Liste de courses sans doublons : cocher, supprimer, ajouter un article, **copier**, **partager**, ranger les articles achetés dans le frigo.
+- Recettes favorites, 20 dernières recettes consultées et plats cuisinés avec leur date.
+- Liste de courses sans doublon : cocher, supprimer, ajouter, copier, partager et ranger les articles achetés dans le frigo.
 
-**Mon bilan et gamification**
-- Compteur anti-fast-food : repas faits maison, **euros économisés** (prix d'un menu fast-food, 12 € par défaut et modifiable, moins le coût de la recette, multiplié par le nombre de personnes), cuisines du monde explorées et série de jours consécutifs.
-- **XP et 7 niveaux** (Commis, Apprenti, Cuisinier, Chef de partie, Sous-chef, Chef, Chef étoilé) avec une jauge dans l'en-tête.
-  - +50 XP par recette, +20 si son originalité est de 4 ou 5, +10 par ingrédient du frigo utilisé, +30 pour une nouvelle origine, +100 par défi réussi.
-  - Anti-triche : 3 plats par jour maximum rapportent de l'XP.
-- **Défis de la semaine** : 3 défis tirés chaque lundi parmi 21. Les 3 réussis débloquent le badge « Semaine parfaite ».
-- **Passeport culinaire** : un tampon par origine (28 au total).
-- **Album** de toutes les recettes, avec le pourcentage complété, global et par univers.
-- **Badges à paliers** bronze, argent et or.
-- Note personnelle de 1 à 5 étoiles, case « Je la referais » et classement « Tes meilleures recettes ».
-- Messages « +50 XP » et confettis, qui respectent le réglage « réduire les animations » du téléphone.
+**Mon bilan**
+- Repas faits maison, euros économisés, origines découvertes et série de jours consécutifs. Les économies se calculent ainsi : prix d’un menu fast-food (12 € par défaut, modifiable) moins le coût de la recette, multiplié par le nombre de personnes.
+- Sept niveaux, de Commis à Chef étoilé.
+  - 50 XP par recette, 20 de plus si son originalité est de 4 ou 5, 10 par ingrédient du frigo utilisé, 30 pour une nouvelle origine, 100 par défi réussi.
+  - Seuls 3 plats par jour rapportent de l’XP.
+- Trois défis par semaine, tirés chaque lundi parmi 21.
+- Passeport culinaire : un tampon par origine, 28 au total.
+- Album des 64 recettes, avec le pourcentage complété par univers.
+- Sept badges à paliers bronze, argent et or, dessinés en SVG.
+- Note de 1 à 5 étoiles, case « Je referais cette recette » et classement personnel.
 
-**Partage et preuve sociale honnête**
-- Encart « **Pourquoi c'est important** » avec des chiffres réels et leur source.
-- « **Partager ma réussite** » : image au format story (1080 × 1920) générée par l'appli. Même système pour un badge ou un niveau.
-- « **Défier un ami** » : lien qui ouvre directement la recette (`?recette=identifiant`).
-- **Mode démo communauté** (désactivé par défaut, à activer dans les réglages) pour la présentation orale. Toutes les notes, tous les classements et tout le fil d'activité y sont **fictifs** et étiquetés « Données fictives de démonstration ». Un bandeau rappelle que le mode est actif.
+**Partage et preuve sociale**
+- Encart sur le gaspillage alimentaire en France, avec des chiffres sourcés.
+- Image au format story (1080 × 1920) pour partager un plat, un badge ou un niveau.
+- Lien « Défier un ami » qui ouvre directement la recette (`?recette=identifiant`).
+- Mode démo communauté, désactivé par défaut, pour la présentation orale. Les notes, classements et activités y sont fictifs et signalés comme tels sur chaque écran, avec un bandeau permanent. L’appli n’a ni serveur ni vrais utilisateurs : en dehors de ce mode, elle n’affiche aucun avis ni compteur d’utilisateurs.
 
-**Réglages** : prix du fast-food, basiques, mode démo, revoir l'accueil, réinitialiser toutes les données (avec confirmation).
+**Réglages** : prix du menu fast-food, basiques, mode démo, crédits photos, présentation et réinitialisation des données (avec confirmation).
 
-**Technique** : site 100 % statique (HTML, CSS, JavaScript sans framework), sans serveur ni clé API. Les données sont enregistrées dans le navigateur (localStorage, avec un numéro de version et une migration automatique). L'appli est une **PWA** installable et utilisable hors connexion. Elle est pensée pour l'**accessibilité** : contrastes vérifiés, boutons d'au moins 44 px, navigation au clavier et libellés pour les lecteurs d'écran.
+## 3. Utilisation
 
----
+1. Ouvre l’appli et lis les trois écrans de présentation. Ils ne s’affichent qu’une fois.
+2. Dans **Mon frigo**, ajoute les ingrédients que tu as.
+3. Dans **Recettes**, règle les filtres si besoin, ou touche « Surprends-moi ».
+4. Ouvre une recette, touche « Lancer la cuisson », puis « J’ai cuisiné ce plat ».
+5. Suis ta progression dans **Mon bilan** : niveau, défis, badges, passeport et album.
 
-## 3. Comment l'utiliser
+Pour tester sur ordinateur sans rien installer, double-clique sur `index.html`. Tout fonctionne, sauf le mode hors connexion, qui demande une adresse web (GitHub Pages).
 
-1. Ouvre l'appli et lis les 3 écrans d'accueil (ils ne réapparaissent plus ensuite).
-2. Dans **Mon frigo**, tape ou clique sur les ingrédients que tu as.
-3. Va dans **Recettes**, ajuste les **Filtres** si tu veux, ou tente **Surprends-moi**.
-4. Ouvre une recette, lance le **mode cuisine**, puis touche **« J'ai cuisiné ça ! »**.
-5. Regarde tes progrès dans **Mon bilan** : niveau, défis, badges, passeport, album.
+## 4. Mise en ligne avec GitHub Pages
 
-Pour tester sur ton ordinateur sans rien installer, double-clique sur `index.html`. Tout fonctionne, sauf le mode hors connexion, qui demande une vraie adresse web (GitHub Pages).
-
----
-
-## 4. Mettre l'appli en ligne avec GitHub Pages
-
-1. Sur GitHub, ouvre ton dépôt, puis l'onglet **Settings** (Paramètres).
+1. Sur GitHub, ouvre le dépôt, puis l’onglet **Settings**.
 2. Dans le menu de gauche, clique sur **Pages**.
-3. Dans **Build and deployment › Source**, choisis **Deploy from a branch**.
-4. Dans **Branch**, choisis **main** et le dossier **/ (root)**, puis clique sur **Save**.
-5. Attends une à deux minutes et recharge la page : GitHub affiche l'adresse de ton site, du type `https://ton-pseudo.github.io/nom-du-depot/`.
-6. Sur ton téléphone, ouvre cette adresse puis « Ajouter à l'écran d'accueil » pour installer Rest'eco comme une application.
+3. Dans **Build and deployment**, choisis la source **Deploy from a branch**.
+4. Dans **Branch**, choisis **main** et le dossier **/ (root)**, puis **Save**.
+5. Après une ou deux minutes, GitHub affiche l’adresse du site, du type `https://ton-pseudo.github.io/nom-du-depot/`.
+6. Sur ton téléphone, ouvre cette adresse et choisis « Ajouter à l’écran d’accueil ».
 
-Comme tous les chemins sont relatifs, l'appli fonctionne directement dans le sous-dossier du dépôt.
+Tous les chemins sont relatifs : l’appli fonctionne dans le sous-dossier du dépôt.
 
-> 💡 Si tu modifies un fichier après la mise en ligne, change le numéro `CACHE = 'resteco-v1'` dans `sw.js` (par exemple en `v2`) pour que les téléphones récupèrent la nouvelle version.
+Après une modification, change le numéro `CACHE = 'resteco-v2'` dans `sw.js` (par exemple en `v3`) pour que les téléphones chargent la nouvelle version.
 
----
+## 5. Design
 
-## 5. Organisation des fichiers
+- Fond crème, textes brun chocolat, un seul accent terracotta (#A84E2F). Contrastes vérifiés au niveau AA.
+- Couleurs à plat, sans dégradé, avec une seule ombre douce réservée aux éléments flottants.
+- Espacements en multiples de 4 px, tailles de texte de 12, 14, 16, 20, 24 et 32 px.
+- Titres en Fraunces, textes en Nunito (Google Fonts).
+- Icônes Lucide, au même trait fin partout. Aucun emoji.
+- Boutons d’au moins 44 px, navigation au clavier, libellés pour les lecteurs d’écran. Les animations respectent le réglage « réduire les animations ».
+
+## 6. Photos et crédits
+
+Les photos de recettes doivent venir de **Wikimedia Commons** et d’**Openverse**, sous licence CC0, domaine public, CC BY ou CC BY-SA uniquement. Elles sont rangées dans `images/recipes/` (WebP de 600 et 1 200 px de large, format 4:3) et `images/ingredients/` (240 px). Chaque image est listée dans `images/credits.json` avec son titre, son auteur, sa licence, le lien de la licence, sa page source et la mention « image redimensionnée ». La page « Crédits photos » des réglages affiche ces informations.
+
+**État actuel : aucune photo n’est encore intégrée.** Les sites d’images n’étaient pas accessibles depuis l’environnement de développement. En attendant, chaque recette s’affiche sur un aplat beige avec son origine et son nom. L’appli ne montre jamais d’image cassée. Le service worker met les photos en cache au fil de la consultation, sans téléchargement préalable.
+
+Pour ajouter une photo : place `<id>-600.webp` et `<id>-1200.webp` dans `images/recipes/`, ajoute son crédit dans `images/credits.json` et l’entrée correspondante dans `js/photos.js`.
+
+## 7. Organisation des fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | La page unique de l'application |
-| `css/styles.css` | Tout le design (couleurs, typographies, mise en page mobile et ordinateur) |
-| `js/ingredients.js` | Le référentiel de 186 ingrédients, leurs catégories et leurs synonymes |
-| `js/recipes.js` | La base de 64 recettes |
-| `js/matching.js` | L'algorithme de correspondance, les filtres et les suggestions |
+| `index.html` | La page unique de l’application |
+| `css/styles.css` | Le design : couleurs, typographie, mise en page mobile et ordinateur |
+| `js/ingredients.js` | Les 186 ingrédients, leurs catégories, synonymes et icônes |
+| `js/recipes.js` | Les 64 recettes |
+| `js/matching.js` | La correspondance frigo et recettes, les filtres et les suggestions |
 | `js/gamification.js` | XP, niveaux, badges, défis, passeport et album |
-| `js/share.js` | L'image de partage et le lien « Défier un ami » |
+| `js/share.js` | L’image de partage et le lien « Défier un ami » |
 | `js/demo.js` | Les données fictives du mode démo |
-| `js/app.js` | La logique de l'appli : stockage, navigation et affichage |
-| `manifest.json`, `sw.js`, `icons/` | L'installation sur téléphone et le mode hors connexion |
+| `js/icons.js`, `icons/lucide/` | Les icônes Lucide utilisées |
+| `js/photos.js`, `images/` | Les photos et leurs crédits |
+| `js/app.js` | Stockage, navigation et affichage |
+| `manifest.json`, `sw.js`, `icons/` | Installation sur téléphone, mode hors connexion, logo |
+| `outils/verifier.js` | Le script de contrôle |
 
----
+## 8. Contrôle qualité
 
-## 6. Sources des chiffres
+Le script `outils/verifier.js` se lance avec Node.js, sans installation :
 
-Les chiffres sur le gaspillage alimentaire viennent de l'étude de l'**ADEME** publiée en 2016, *« Pertes et gaspillages alimentaires : l'état des lieux et leur gestion par étapes de la chaîne alimentaire »*. Pages pour vérifier :
+```bash
+node outils/verifier.js
+```
 
-- Ministère de la Transition écologique, données sur l'économie circulaire, « Gaspillage alimentaire » : https://www.statistiques.developpement-durable.gouv.fr/edition-numerique/economie-circulaire/9-gaspillage-alimentaire.php
-- Techniques de l'Ingénieur, « L'ADEME décortique le gaspillage alimentaire » : https://www.techniques-ingenieur.fr/actualite/articles/lademe-decortique-le-gaspillage-alimentaire-34277/
-- Banque des Territoires, « Gaspillage alimentaire : l'ADEME en campagne contre le gâchis » : https://www.banquedesterritoires.fr/gaspillage-alimentaire-lademe-en-campagne-contre-le-gachis
+Il vérifie que chaque recette a sa photo, que les crédits sont complets avec une licence autorisée, qu’il n’y a aucun emoji, aucun tiret long, point d’exclamation ni points de suspension dans les textes affichés, aucune clé API ni donnée sensible, et que les données et les chemins sont cohérents. Tant que les photos manquent, le premier contrôle reste en échec.
 
-Le prix du menu fast-food (12 € par défaut) et le coût des recettes sont des **estimations** propres à l'appli, modifiables dans les réglages.
+## 9. Sources des chiffres
 
----
+Les chiffres sur le gaspillage alimentaire viennent de l’étude de l’**ADEME** publiée en 2016, « Pertes et gaspillages alimentaires : l’état des lieux et leur gestion par étapes de la chaîne alimentaire ». Pages de vérification :
 
-## 7. Évolutions futures
+- Ministère de la Transition écologique, « Gaspillage alimentaire » : https://www.statistiques.developpement-durable.gouv.fr/edition-numerique/economie-circulaire/9-gaspillage-alimentaire.php
+- Techniques de l’Ingénieur, « L’ADEME décortique le gaspillage alimentaire » : https://www.techniques-ingenieur.fr/actualite/articles/lademe-decortique-le-gaspillage-alimentaire-34277/
+- Banque des Territoires, « Gaspillage alimentaire : l’ADEME en campagne contre le gâchis » : https://www.banquedesterritoires.fr/gaspillage-alimentaire-lademe-en-campagne-contre-le-gachis
 
-- 📸 **Reconnaissance des aliments par photo** grâce à une IA : photographier son frigo pour le remplir automatiquement.
-- 👤 **Comptes utilisateurs**, pour retrouver ses données sur tous ses appareils.
-- 🌐 **Vraie communauté** avec une base de données en ligne (par exemple Supabase ou Firebase).
-- ⭐ **Avis réels** sur les recettes, à la place des données fictives du mode démo.
-- 🏆 **Classement entre amis** et défis partagés.
-- 🍲 **Recettes proposées par la communauté**, avec modération.
+Le prix du menu fast-food (12 € par défaut) et le coût des recettes sont des estimations propres à l’appli, modifiables dans les réglages.
+
+## 10. Licences des ressources
+
+- **Icônes** : [Lucide](https://lucide.dev), licence ISC. Le texte de la licence est dans `icons/lucide/LICENSE`.
+- **Polices** : Fraunces et Nunito, licence SIL Open Font License 1.1, chargées depuis Google Fonts. Le logo reprend les lettres de Fraunces converties en tracés.
+- **Photos** : voir la partie 6 et `images/credits.json`.
+
+## 11. Évolutions possibles
+
+- Reconnaissance des aliments par photo pour remplir le frigo.
+- Comptes utilisateurs pour retrouver ses données sur plusieurs appareils.
+- Une vraie communauté avec une base de données en ligne, par exemple Supabase ou Firebase.
+- Des avis réels sur les recettes, à la place des données fictives du mode démo.
+- Des défis entre amis et des recettes proposées par les utilisateurs, avec modération.

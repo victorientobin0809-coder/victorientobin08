@@ -1,8 +1,12 @@
-/* Rest'eco — Service worker : met l'appli en cache pour qu'elle marche hors connexion.
- * Tous les chemins sont relatifs : ça fonctionne aussi dans un sous-dossier (GitHub Pages).
- * Pense à changer le numéro de version quand tu modifies un fichier.
+/* Rest'eco : service worker. Il met l'appli en cache pour qu'elle marche hors connexion.
+ * Tous les chemins sont relatifs : cela fonctionne aussi dans un sous-dossier (GitHub Pages).
+ * Change le numéro de version quand tu modifies un fichier de l'appli.
+ * Les photos ne sont pas téléchargées à l'avance : elles sont gardées au fur et à mesure
+ * qu'elles s'affichent, dans un cache séparé et limité.
  */
-var CACHE = 'resteco-v1';
+var CACHE = 'resteco-v2';
+var PHOTO_CACHE = 'resteco-photos-v1';
+var PHOTO_MAX = 160;
 var ASSETS = [
   './',
   'index.html',
@@ -15,6 +19,10 @@ var ASSETS = [
   'js/share.js',
   'js/demo.js',
   'js/app.js',
+  'js/icons.js',
+  'js/photos.js',
+  'images/credits.json',
+  'icons/logo.svg',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -31,7 +39,7 @@ self.addEventListener('install', function (event) {
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== PHOTO_CACHE; }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -58,6 +66,22 @@ self.addEventListener('fetch', function (event) {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  // Photos : cache d'abord, ajout au cache à la première consultation
+  if (/\/images\/(recipes|ingredients)\//.test(url.pathname)) {
+    event.respondWith(
+      caches.open(PHOTO_CACHE).then(function (cache) {
+        return cache.match(req).then(function (hit) {
+          if (hit) return hit;
+          return fetch(req).then(function (res) {
+            if (res && res.ok) { cache.put(req, res.clone()).then(function () { trimPhotos(cache); }); }
+            return res;
+          });
+        });
+      })
+    );
+    return;
+  }
 
   // Pages (ex. ?recette=id) : réseau d'abord, sinon la page en cache
   if (req.mode === 'navigate') {
@@ -89,3 +113,11 @@ self.addEventListener('fetch', function (event) {
     })
   );
 });
+
+/** Garde au plus PHOTO_MAX photos : les plus anciennes sont retirées. */
+function trimPhotos(cache) {
+  cache.keys().then(function (keys) {
+    if (keys.length <= PHOTO_MAX) return;
+    keys.slice(0, keys.length - PHOTO_MAX).forEach(function (k) { cache.delete(k); });
+  });
+}

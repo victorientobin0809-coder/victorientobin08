@@ -1,5 +1,5 @@
-/* Rest'eco — Mode démo communauté (pour la présentation orale)
- * ⚠️ Toutes ces valeurs sont FICTIVES. Elles sont générées de façon stable
+/* Rest'eco : mode démo communauté (pour la présentation orale)
+ * Attention : toutes ces valeurs sont FICTIVES. Elles sont générées de façon stable
  * (mêmes valeurs à chaque visite) et toujours affichées avec l'étiquette
  * « Données fictives de démonstration ».
  */
