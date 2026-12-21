@@ -358,22 +358,23 @@
     }).join('');
   }
 
-  function renderBasicsSection() {
+  function renderBasicsSection(px) {
+    px = px || '';
     return '<div class="section"><div class="card">' +
-      '<div class="toggle-row"><div><h2 style="margin:0;font-size:1.1rem" id="basics-title">Basiques toujours dispo</h2>' +
+      '<div class="toggle-row"><div><h2 style="margin:0;font-size:1.1rem" id="' + px + 'basics-title">Basiques toujours dispo</h2>' +
       '<p class="muted small" style="margin:0">Jamais comptés comme manquants.</p></div>' +
-      '<label class="switch"><input type="checkbox" data-action="toggle-basics" aria-labelledby="basics-title" ' + (state.basicsEnabled ? 'checked' : '') + '><span class="slider"></span></label></div>' +
+      '<label class="switch"><input type="checkbox" data-action="toggle-basics" aria-labelledby="' + px + 'basics-title" ' + (state.basicsEnabled ? 'checked' : '') + '><span class="slider"></span></label></div>' +
       (state.basicsEnabled ?
         '<div class="chips" style="margin-top:10px">' + state.basics.map(function (id) {
           return '<span class="chip chip-basic"><span aria-hidden="true">' + ingEmoji(id) + '</span>' + esc(ingName(id)) +
             '<button type="button" class="chip-x" data-action="remove-basic" data-id="' + id + '" aria-label="Retirer ' + esc(ingName(id)) + ' des basiques">✕</button></span>';
         }).join('') + '</div>' +
         '<div class="search-box" style="margin-top:12px">' +
-        '<label class="sr-only" for="basic-search">Ajouter un basique</label>' +
+        '<label class="sr-only" for="' + px + 'basic-search">Ajouter un basique</label>' +
         '<span class="search-icon" aria-hidden="true">➕</span>' +
-        '<input id="basic-search" class="input" type="text" autocomplete="off" placeholder="Ajouter un basique (ex. : ail, moutarde)" ' +
-        'role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="basic-suggestions">' +
-        '<ul id="basic-suggestions" class="suggestions" role="listbox" aria-label="Suggestions de basiques" hidden></ul></div>'
+        '<input id="' + px + 'basic-search" class="input" type="text" autocomplete="off" placeholder="Ajouter un basique (ex. : ail, moutarde)" ' +
+        'role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + px + 'basic-suggestions">' +
+        '<ul id="' + px + 'basic-suggestions" class="suggestions" role="listbox" aria-label="Suggestions de basiques" hidden></ul></div>'
         : '') +
       '</div></div>';
   }
@@ -780,6 +781,7 @@
   function closeSheet() {
     ui.sheetId = null;
     closeOverlay($('#sheet'));
+    if (ui.pendingOnboarding) { ui.pendingOnboarding = false; openOnboarding(); }
     if (ui.tab !== 'frigo') render();
   }
 
@@ -1424,8 +1426,11 @@
     },
     'remove-basic': function (el) {
       var id = el.getAttribute('data-id');
+      var inSettings = !!el.closest('#settings');
       state.basics = state.basics.filter(function (x) { return x !== id; });
-      save(); render(); announce(ingName(id) + ' retiré des basiques');
+      save(); refreshAfterBasics(); announce(ingName(id) + ' retiré des basiques');
+      var nx = $((inSettings ? '#settings' : '#view-frigo') + ' [data-action="remove-basic"]') || $((inSettings ? '#set-' : '#') + 'basic-search');
+      if (nx) nx.focus();
     },
     'open-recipe': function (el) { openRecipe(el.getAttribute('data-id')); },
     'close-sheet': function () { closeSheet(); },
@@ -1523,6 +1528,28 @@
       if (!res.gain.capped) toast('+' + (res.gain.total + res.extra.reduce(function (s, x) { return s + x.xp; }, 0)) + ' XP', 'xp');
     },
     surprise: function () { surprise(); },
+    'open-settings': function () { openSettings(); },
+    'close-settings': function () { closeOverlay($('#settings')); },
+    'replay-onboarding': function () { closeOverlay($('#settings')); openOnboarding(); },
+    'onb-next': function () { ui.onbStep++; renderOnboarding(); },
+    'onb-prev': function () { ui.onbStep--; renderOnboarding(); },
+    'onb-done': function () { finishOnboarding(); },
+    'reset-all': function () {
+      confirmBox({
+        title: 'Tout réinitialiser ?', danger: true, ok: 'Oui, tout effacer',
+        text: 'Toutes tes données Rest\'eco seront effacées de cet appareil : frigo, favoris, historique, courses, XP, badges et réglages. Impossible de revenir en arrière.',
+        onOk: function () {
+          try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) { /* rien */ }
+          state = defaults();
+          ensureWeek();
+          closeOverlay($('#settings'));
+          ui.favTab = 'favoris'; ui.bilanTab = 'resume'; ui.filtersOpen = false;
+          setTab('frigo');
+          toast('Toutes les données ont été effacées 🧼');
+          openOnboarding();
+        }
+      });
+    },
     challenge: function (el) { challengeFriend(el.getAttribute('data-id')); },
     'share-cooked': function (el) { shareCooked(el.getAttribute('data-id')); },
     'share-level': function () { shareLevel(); },
@@ -1580,15 +1607,27 @@
       ui.stepsDone[Number(el.getAttribute('data-index'))] = el.checked;
       el.closest('.step-label').classList.toggle('done', el.checked);
     } else if (name === 'toggle-basics') {
+      var inSettings = !!el.closest('#settings');
       state.basicsEnabled = el.checked;
-      save(); renderFrigo();
-      $('[data-action="toggle-basics"]').focus();
+      save(); refreshAfterBasics();
+      $((inSettings ? '#settings ' : '#view-frigo ') + '[data-action="toggle-basics"]').focus();
     } else if (changeHandlers[name]) {
       changeHandlers[name](el);
     }
   });
   var changeHandlers = {
     filter: readFilter,
+    'set-price': function (el) {
+      var v = parseFloat(String(el.value).replace(',', '.'));
+      if (!isFinite(v) || v < 1 || v > 50) { toast('Indique un prix entre 1 et 50 €'); el.value = state.settings.fastFoodPrice; return; }
+      state.settings.fastFoodPrice = Math.round(v * 100) / 100;
+      save(); render(); toast('Prix du fast-food : ' + euros(state.settings.fastFoodPrice));
+    },
+    'toggle-demo': function (el) {
+      state.settings.demoMode = el.checked;
+      save(); render();
+      toast(el.checked ? 'Mode démo activé 🎭 (données fictives)' : 'Mode démo désactivé');
+    },
     'shop-check': function (el) {
       var item = state.shopping.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
       if (!item) return;
@@ -1629,14 +1668,99 @@
   /* =========================================================
      10. DÉMARRAGE
      ========================================================= */
-  function bindBasicsAutocomplete() {
-    bindAutocomplete($('#basic-search'), $('#basic-suggestions'), function (id) {
+  function bindBasicsAutocomplete(px) {
+    px = px || '';
+    bindAutocomplete($('#' + px + 'basic-search'), $('#' + px + 'basic-suggestions'), function (id) {
       if (state.basics.indexOf(id) === -1) { state.basics.push(id); save(); }
-      render();
-      var inp = $('#basic-search'); if (inp) inp.focus();
+      refreshAfterBasics();
+      var inp = $('#' + px + 'basic-search'); if (inp) inp.focus();
       announce(ingName(id) + ' ajouté aux basiques');
     }, function () { return new Set(state.basics); });
   }
+  function refreshAfterBasics() {
+    render();
+    if (!$('#settings').hidden) renderSettings();
+  }
+
+  /* ---------- Réglages ---------- */
+  function openSettings() {
+    renderSettings();
+    openOverlay($('#settings'));
+  }
+
+  function renderSettings() {
+    var el = $('#settings');
+    var scroll = el.scrollTop;
+    el.innerHTML = '<div class="panel-inner">' +
+      '<div class="panel-top"><h1 id="settings-title">Réglages</h1>' +
+      '<button type="button" class="round-btn" data-action="close-settings" aria-label="Fermer les réglages" data-autofocus>✕</button></div>' +
+      '<div class="card"><label class="field-label" for="set-price">💶 Prix moyen d\'un menu fast-food</label>' +
+      '<div class="price-row"><input id="set-price" class="input" type="number" inputmode="decimal" min="1" max="50" step="0.5" value="' + state.settings.fastFoodPrice + '" data-action="set-price" aria-describedby="price-help"><span aria-hidden="true">€</span></div>' +
+      '<p class="muted small" id="price-help" style="margin:6px 0 0">Sert à calculer l\'argent économisé dans « Mon bilan » (12 € par défaut).</p></div>' +
+      renderBasicsSection('set-') +
+      '<div class="card section"><div class="toggle-row"><div><h2 style="margin:0;font-size:1.1rem" id="demo-title">🎭 Mode démo communauté</h2>' +
+      '<p class="muted small" style="margin:0">Pour une présentation : affiche des avis, un classement et un fil d\'activité <strong>fictifs</strong>, clairement signalés.</p></div>' +
+      '<label class="switch"><input type="checkbox" data-action="toggle-demo" aria-labelledby="demo-title" ' + (state.settings.demoMode ? 'checked' : '') + '><span class="slider"></span></label></div></div>' +
+      '<div class="card section"><h2 style="font-size:1.1rem">Aide</h2>' +
+      '<button type="button" class="btn btn-secondary btn-block" data-action="replay-onboarding">👋 Revoir l\'accueil</button></div>' +
+      '<div class="card section danger-zone"><h2 style="font-size:1.1rem">Zone sensible</h2>' +
+      '<p class="muted small">Efface ton frigo, tes favoris, ton historique, ta liste de courses, tes XP et tes badges sur cet appareil.</p>' +
+      '<button type="button" class="btn btn-danger btn-block" data-action="reset-all">🗑 Réinitialiser toutes les données</button></div>' +
+      '<p class="muted small" style="text-align:center;margin-top:18px">Rest\'eco · format de données v' + DATA_VERSION + ' · tout reste sur ton appareil 🔒</p>' +
+      '</div>';
+    el.scrollTop = scroll;
+    bindBasicsAutocomplete('set-');
+  }
+
+  /* ---------- Accueil (onboarding) ---------- */
+  var ONBOARDING = [
+    { e: '🧺', title: 'Dis-moi ce qu\'il te reste', text: 'Ajoute les ingrédients de ton frigo et de tes placards : une recherche ou quelques clics suffisent.' },
+    { e: '🎛️', title: 'Choisis tes envies', text: 'Régime, temps, difficulté, niveau d\'originalité, nombre de personnes… je m\'adapte à toi.' },
+    { e: '🍳', title: 'Cuisine un truc qui change', text: 'Des recettes du monde, de la street food maison et des idées futées. Gagne des XP, des badges et des tampons de passeport !' }
+  ];
+
+  function openOnboarding() {
+    ui.onbStep = 0;
+    renderOnboarding();
+    openOverlay($('#onboarding'));
+  }
+
+  function renderOnboarding() {
+    var i = ui.onbStep, st = ONBOARDING[i], last = i === ONBOARDING.length - 1;
+    $('#onboarding').innerHTML = '<div class="onb-inner">' +
+      '<div class="onb-top"><span class="brand-name">Rest\'eco</span>' +
+      (last ? '' : '<button type="button" class="link-btn" data-action="onb-done">Passer</button>') + '</div>' +
+      '<div class="onb-slide" aria-live="polite">' +
+      '<div class="onb-illu" aria-hidden="true"><span>' + st.e + '</span></div>' +
+      '<p class="level-kicker">Étape ' + (i + 1) + ' sur ' + ONBOARDING.length + '</p>' +
+      '<h1 id="onb-title">' + esc(st.title) + '</h1>' +
+      '<p class="onb-text">' + esc(st.text) + '</p>' +
+      (i === 0 ? '<p class="onb-fact">🌱 En France, environ <strong>10 millions de tonnes</strong> de nourriture sont perdues ou gaspillées chaque année <span class="small">(ADEME, 2016)</span>. On s\'y met ensemble ?</p>' : '') +
+      '</div>' +
+      '<div class="onb-dots" aria-hidden="true">' + ONBOARDING.map(function (x, k) { return '<span class="' + (k === i ? 'on' : '') + '"></span>'; }).join('') + '</div>' +
+      '<div class="onb-actions">' +
+      (i > 0 ? '<button type="button" class="btn btn-ghost" data-action="onb-prev">←</button>' : '') +
+      (last ? '<button type="button" class="btn btn-primary btn-block" data-action="onb-done" data-autofocus>C\'est parti ! 🚀</button>'
+        : '<button type="button" class="btn btn-primary btn-block" data-action="onb-next" data-autofocus>Suivant</button>') +
+      '</div></div>';
+    var f = $('#onboarding [data-autofocus]'); if (f && !$('#onboarding').hidden) f.focus();
+  }
+
+  function finishOnboarding() {
+    state.onboarded = true;
+    save();
+    closeOverlay($('#onboarding'));
+    if (!state.fridge.length && ui.tab === 'frigo') { var inp = $('#ing-search'); if (inp) inp.focus(); }
+  }
+
+  /* ---------- Hors connexion (service worker) ---------- */
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* pas grave : l'appli marche quand même */ });
+    });
+  }
+
   /** Ouvre une recette si l'adresse contient ?recette=id (lien « Défier un ami »). */
   function openFromLink() {
     var id = null;
@@ -1652,11 +1776,16 @@
   function init() {
     ensureWeek();
     setTab('frigo');
-    openFromLink();
+    var fromLink = openFromLink();
+    if (!state.onboarded) {
+      if (fromLink) ui.pendingOnboarding = true; // affiché après la recette partagée
+      else openOnboarding();
+    }
+    registerServiceWorker();
   }
 
   // Exposé pour les tests automatiques
-  window.RestecoApp = { get state() { return state; }, save: save, load: load, migrate: migrate, defaults: defaults, DATA_VERSION: DATA_VERSION };
+  window.RestecoApp = { get state() { return state; }, save: save, load: load, migrate: migrate, sanitize: sanitize, defaults: defaults, DATA_VERSION: DATA_VERSION };
 
   init();
 })();
