@@ -145,7 +145,120 @@
     return status.filter(function (s) { return s.level > (seen[s.badge.id] || 0); });
   }
 
+  /* ---------- Défis de la semaine ---------- */
+  // Chaque défi : test sur un plat (match) ou calcul sur toute la semaine (value)
+  var CHALLENGES = [
+    { id: 'cook3', e: '🍽', title: 'Cuisine 3 plats faits maison cette semaine', target: 3, value: function (es) { return es.length; } },
+    { id: 'cook5', e: '🏃', title: 'Enchaîne 5 plats faits maison cette semaine', target: 5, value: function (es) { return es.length; } },
+    { id: 'orig5', e: '🎲', title: 'Teste une recette d\'originalité 5', target: 1, match: function (e, r) { return r.originality === 5; } },
+    { id: 'orig4x2', e: '✨', title: 'Cuisine 2 recettes d\'originalité 4 ou plus', target: 2, match: function (e, r) { return r.originality >= 4; } },
+    { id: 'fridge4', e: '🧺', title: 'Utilise au moins 4 ingrédients de ton frigo dans une seule recette', target: 1, match: function (e) { return (e.fromFridge || []).length >= 4; } },
+    { id: 'fridge10', e: '♻️', title: 'Sauve 10 ingrédients de ton frigo cette semaine', target: 10, value: function (es) { return es.reduce(function (s, e) { return s + (e.fromFridge || []).length; }, 0); } },
+    { id: 'vege', e: '🥕', title: 'Cuisine un plat végétarien', target: 1, match: function (e, r) { return r.diets.indexOf('vegetarien') !== -1; } },
+    { id: 'vegan', e: '🌱', title: 'Cuisine un plat vegan', target: 1, match: function (e, r) { return r.diets.indexOf('vegan') !== -1; } },
+    { id: 'neworigin', e: '🧭', title: 'Explore une nouvelle origine', target: 1, match: function (e) { return !!e.newOrigin; } },
+    { id: 'monde2', e: '🌍', title: 'Cuisine 2 recettes du monde', target: 2, match: function (e, r) { return r.universe === 'monde'; } },
+    { id: 'street', e: '🍔', title: 'Remplace un fast-food par une street food maison', target: 1, match: function (e, r) { return r.universe === 'street'; } },
+    { id: 'healthy', e: '🥗', title: 'Cuisine une recette healthy et créative', target: 1, match: function (e, r) { return r.universe === 'healthy'; } },
+    { id: 'france', e: '🥖', title: 'Revisite un classique français', target: 1, match: function (e, r) { return r.universe === 'france'; } },
+    { id: 'quick', e: '⚡', title: 'Cuisine un plat prêt en 20 minutes maximum', target: 1, match: function (e, r) { return r.totalTime <= 20; } },
+    { id: 'nocook', e: '🧊', title: 'Prépare une recette sans cuisson', target: 1, match: function (e, r) { return r.equipment.length === 0; } },
+    { id: 'oven', e: '♨️', title: 'Allume le four pour une recette', target: 1, match: function (e, r) { return r.equipment.indexOf('four') !== -1; } },
+    { id: 'chef', e: '😎', title: 'Relève une recette de niveau moyen ou chef', target: 1, match: function (e, r) { return r.difficulty >= 2; } },
+    { id: 'family', e: '👨‍👩‍👧', title: 'Cuisine pour 4 personnes ou plus', target: 1, match: function (e) { return (e.persons || 0) >= 4; } },
+    { id: 'origins2', e: '✈️', title: 'Goûte 2 origines différentes', target: 2, value: function (es, byId) { var o = {}; es.forEach(function (e) { o[byId[e.id].origin] = 1; }); return Object.keys(o).length; } },
+    { id: 'cheap', e: '🪙', title: 'Cuisine un plat à 1,50 € ou moins par personne', target: 1, match: function (e, r) { return r.costPerPortion <= 1.5; } },
+    { id: 'days3', e: '📅', title: 'Cuisine 3 jours différents', target: 3, value: function (es) { var d = {}; es.forEach(function (e) { d[dayKey(e.date)] = 1; }); return Object.keys(d).length; } }
+  ];
+
+  /** Lundi de la semaine d'une date (clé « AAAA-MM-JJ »). */
+  function weekKey(d) {
+    d = d ? new Date(d) : new Date();
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+    var shift = (x.getDay() + 6) % 7; // lundi = 0
+    x.setDate(x.getDate() - shift);
+    return dayKey(x);
+  }
+
+  /** Générateur pseudo-aléatoire stable à partir d'un texte. */
+  function seeded(text) {
+    var h = 2166136261;
+    for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var a = h >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** Les 3 défis d'une semaine : même tirage pour toute la semaine. */
+  function pickChallenges(week) {
+    var rnd = seeded('resteco-' + week);
+    var ids = CHALLENGES.map(function (c) { return c.id; });
+    for (var i = ids.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1));
+      var t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+    }
+    // évite deux défis presque identiques la même semaine
+    var out = [], families = { cook3: 'cook', cook5: 'cook', orig5: 'orig', orig4x2: 'orig', vege: 'veg', vegan: 'veg', neworigin: 'ori', origins2: 'ori' };
+    ids.forEach(function (id) {
+      if (out.length >= 3) return;
+      var f = families[id];
+      if (f && out.some(function (o) { return families[o] === f; })) return;
+      out.push(id);
+    });
+    return out;
+  }
+
+  function challengeById(id) { return CHALLENGES.filter(function (c) { return c.id === id; })[0]; }
+
+  /** Progression d'un défi sur les plats de la semaine (qui ont rapporté de l'XP). */
+  function challengeProgress(id, cookLog, week, byId) {
+    var c = challengeById(id);
+    var es = cookLog.filter(function (e) { return e.xpEligible && weekKey(e.date) === week && byId[e.id]; });
+    var value = c.value ? c.value(es, byId) : es.filter(function (e) { return c.match(e, byId[e.id]); }).length;
+    return { challenge: c, value: Math.min(value, c.target), target: c.target, done: value >= c.target };
+  }
+
+  /* ---------- Passeport et collection ---------- */
+  function passport(recipes, cookLog, byId) {
+    var origins = {};
+    recipes.forEach(function (r) {
+      if (!origins[r.origin]) origins[r.origin] = { origin: r.origin, flag: r.flag, recipes: 0, first: null };
+      origins[r.origin].recipes++;
+    });
+    cookLog.forEach(function (c) {
+      var r = byId[c.id];
+      if (r && origins[r.origin] && (!origins[r.origin].first || c.date < origins[r.origin].first)) origins[r.origin].first = c.date;
+    });
+    var list = Object.keys(origins).map(function (k) { return origins[k]; })
+      .sort(function (a, b) { return a.origin.localeCompare(b.origin, 'fr'); });
+    return { list: list, unlocked: list.filter(function (o) { return o.first; }).length, total: list.length };
+  }
+
+  function collection(recipes, universes, cookLog) {
+    var cooked = {};
+    cookLog.forEach(function (c) { cooked[c.id] = (cooked[c.id] || 0) + 1; });
+    var per = universes.map(function (u) {
+      var rs = recipes.filter(function (r) { return r.universe === u.id; });
+      var got = rs.filter(function (r) { return cooked[r.id]; }).length;
+      return { universe: u, total: rs.length, got: got, pct: rs.length ? Math.round(got / rs.length * 100) : 0 };
+    });
+    var got = recipes.filter(function (r) { return cooked[r.id]; }).length;
+    return { cooked: cooked, got: got, total: recipes.length, pct: Math.round(got / recipes.length * 100), perUniverse: per };
+  }
+
   root.RestecoGame = {
+    CHALLENGES: CHALLENGES,
+    weekKey: weekKey,
+    seeded: seeded,
+    pickChallenges: pickChallenges,
+    challengeById: challengeById,
+    challengeProgress: challengeProgress,
+    passport: passport,
+    collection: collection,
     XP: XP,
     LEVELS: LEVELS,
     BADGES: BADGES,

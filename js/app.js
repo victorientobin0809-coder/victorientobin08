@@ -870,8 +870,14 @@
       var sel = t.id === current;
       return '<button type="button" role="tab" class="subtab" id="subtab-' + group + '-' + t.id + '" aria-selected="' + sel + '" ' +
         'tabindex="' + (sel ? 0 : -1) + '" data-action="subtab" data-group="' + group + '" data-id="' + t.id + '">' +
-        t.label + (t.n ? ' <span class="count-pill">' + t.n + '</span>' : '') + '</button>';
+        subLabel(t.label) + (t.n ? ' <span class="count-pill">' + t.n + '</span>' : '') + '</button>';
     }).join('') + '</div>';
+  }
+
+  // « 📊 Résumé » -> emoji et mot séparés (empilés sur petit écran)
+  function subLabel(label) {
+    var i = label.indexOf(' ');
+    return '<span class="subtab-e" aria-hidden="true">' + label.slice(0, i) + '</span><span class="subtab-l">' + esc(label.slice(i + 1)) + '</span>';
   }
 
   function renderFavList() {
@@ -994,7 +1000,9 @@
   function bilanTabs() {
     return [
       { id: 'resume', label: '📊 Résumé', render: renderBilanResume },
-      { id: 'badges', label: '🏅 Badges', render: renderBadges }
+      { id: 'badges', label: '🏅 Badges', render: renderBadges },
+      { id: 'passeport', label: '🛂 Passeport', render: renderPassport },
+      { id: 'collection', label: '📚 Album', render: renderCollection }
     ];
   }
 
@@ -1030,7 +1038,28 @@
     html += bestRecipes();
     return html;
   }
-  function bilanExtra() { return ''; } // défis (lot 5) et chiffres clés (lot 6)
+  function bilanExtra() { return renderChallenges() + bilanFacts(); }
+  function bilanFacts() { return ''; } // chiffres clés (lot 6)
+
+  function renderChallenges() {
+    ensureWeek();
+    var ch = state.challenges;
+    var daysLeft = 7 - ((new Date().getDay() + 6) % 7); // lundi = 7 jours, dimanche = 1
+    var doneCount = ch.done.length;
+    return '<div class="section"><div class="section-title"><h2>Défis de la semaine</h2>' +
+      '<span class="muted small">' + (doneCount === ch.ids.length ? '🏆 Semaine parfaite !' : 'Encore ' + plural(daysLeft, 'jour')) + '</span></div>' +
+      '<ul class="list challenges">' + ch.ids.map(function (id) {
+        var pr = G.challengeProgress(id, state.cookLog, ch.week, REC.byId);
+        var done = ch.done.indexOf(id) !== -1 || pr.done;
+        return '<li class="list-row challenge' + (done ? ' done' : '') + '"><span class="list-emoji" aria-hidden="true">' + pr.challenge.e + '</span>' +
+          '<span class="list-main"><strong>' + esc(pr.challenge.title) + '</strong>' +
+          '<span class="xpbar" role="progressbar" aria-label="Progression du défi" aria-valuemin="0" aria-valuemax="' + pr.target + '" aria-valuenow="' + pr.value + '" style="margin:6px 0 2px">' +
+          '<span style="width:' + Math.round(pr.value / pr.target * 100) + '%"></span></span>' +
+          '<span class="small muted">' + pr.value + ' / ' + pr.target + (done ? ' · réussi ✓' : '') + '</span></span>' +
+          '<span class="challenge-xp">' + (done ? '✓' : '+' + G.XP.CHALLENGE + ' XP') + '</span></li>';
+      }).join('') + '</ul>' +
+      '<p class="muted small">Réussis les 3 défis pour gagner le badge « Semaine parfaite » 🏆. Nouveaux défis chaque lundi.</p></div>';
+  }
 
   function statTile(e, value, label) {
     return '<div class="stat"><span class="stat-e" aria-hidden="true">' + e + '</span><b>' + value + '</b><span>' + label + '</span></div>';
@@ -1080,6 +1109,46 @@
   }
   function badgeShare() { return ''; } // lot 6
 
+  function renderPassport() {
+    var pp = G.passport(REC.list, state.cookLog, REC.byId);
+    return '<div class="passport">' +
+      '<div class="passport-head"><span aria-hidden="true">🛂</span><div><p class="level-kicker" style="color:var(--gold)">Passeport culinaire</p>' +
+      '<h2>' + pp.unlocked + ' / ' + pp.total + ' origines explorées</h2></div></div>' +
+      '<div class="xpbar" role="progressbar" aria-label="Origines explorées" aria-valuemin="0" aria-valuemax="' + pp.total + '" aria-valuenow="' + pp.unlocked + '" style="margin:0 0 14px">' +
+      '<span style="width:' + Math.round(pp.unlocked / pp.total * 100) + '%"></span></div>' +
+      '<ul class="stamps">' + pp.list.map(function (o, i) {
+        var on = !!o.first;
+        return '<li class="stamp' + (on ? ' on' : '') + '" style="--rot:' + ((i * 37) % 13 - 6) + 'deg">' +
+          '<span class="stamp-flag" aria-hidden="true">' + o.flag + '</span>' +
+          '<span class="stamp-name">' + esc(o.origin) + '</span>' +
+          '<span class="stamp-date">' + (on ? 'Tamponné le ' + formatDate(o.first) : plural(o.recipes, 'recette') + ' à goûter') + '</span>' +
+          '<span class="sr-only">' + (on ? ' — origine débloquée' : ' — pas encore débloquée') + '</span></li>';
+      }).join('') + '</ul></div>' +
+      (pp.unlocked ? '' : '<p class="muted" style="text-align:center;margin-top:12px">Cuisine une recette pour poser ton premier tampon ✈️</p>');
+  }
+
+  function renderCollection() {
+    var col = G.collection(REC.list, REC.universes, state.cookLog);
+    var html = '<div class="card card-white"><div class="section-title"><h2 style="font-size:1.2rem">Ton album de recettes</h2><b class="big-pct">' + col.pct + ' %</b></div>' +
+      '<p class="muted small" style="margin:0 0 8px">' + col.got + ' recette' + (col.got > 1 ? 's' : '') + ' cuisinée' + (col.got > 1 ? 's' : '') + ' sur ' + col.total + '.</p>' +
+      '<div class="xpbar" role="progressbar" aria-label="Album complété" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + col.pct + '"><span style="width:' + col.pct + '%"></span></div>' +
+      '<div class="uni-progress">' + col.perUniverse.map(function (p) {
+        return '<div><span class="small"><b>' + p.universe.e + ' ' + esc(p.universe.short) + '</b> · ' + p.got + '/' + p.total + ' (' + p.pct + ' %)</span>' +
+          '<span class="xpbar" style="--bar:' + p.universe.color + '"><span style="width:' + p.pct + '%;background:' + p.universe.color + '"></span></span></div>';
+      }).join('') + '</div></div>';
+    REC.universes.forEach(function (u) {
+      html += '<h3 class="shop-cat">' + u.e + ' ' + esc(u.name) + '</h3><div class="album">' +
+        REC.list.filter(function (r) { return r.universe === u.id; }).map(function (r) {
+          var n = col.cooked[r.id];
+          return '<button type="button" class="album-item' + (n ? ' got' : '') + '" data-action="open-recipe" data-id="' + r.id + '" style="--c1:' + u.color + ';--c2:' + u.color2 + '" ' +
+            'aria-label="' + esc(r.name) + (n ? ', cuisinée ' + n + ' fois' : ', pas encore cuisinée') + '">' +
+            '<span class="album-e" aria-hidden="true">' + r.emoji + '</span>' +
+            '<span class="album-name" aria-hidden="true">' + (n ? esc(r.name) : '? ? ?') + '</span></button>';
+        }).join('') + '</div>';
+    });
+    return html;
+  }
+
   /* ---------- « J'ai cuisiné ça ! » ---------- */
   function cookRecipe(r, persons) {
     var a = M.analyze(r, fridgeSet(), basicsSet());
@@ -1087,7 +1156,7 @@
     var before = G.levelFor(state.xp).index;
     var isNewOrigin = !state.cookLog.some(function (c) { return REC.byId[c.id].origin === r.origin; });
     var gain = G.cookXP(r, a.fromFridge.length, isNewOrigin, G.xpCooksOnDay(state.cookLog, today));
-    var entry = { id: r.id, date: new Date().toISOString(), persons: persons, fromFridge: a.fromFridge.slice(), xp: gain.total, xpEligible: !gain.capped };
+    var entry = { id: r.id, date: new Date().toISOString(), persons: persons, fromFridge: a.fromFridge.slice(), xp: gain.total, xpEligible: !gain.capped, newOrigin: isNewOrigin };
     state.cookLog.push(entry);
     state.xp += gain.total;
     var extra = afterCook(entry, r); // défis (lot 5)
@@ -1100,7 +1169,36 @@
     return { gain: gain, extra: extra, level: after, levelUp: levelUp, unlocked: unlocked,
       saved: G.savedFor(r.costPerPortion, persons, state.settings.fastFoodPrice) };
   }
-  function afterCook() { return []; } // lot 5
+  /** Met à jour les défis après un plat ; renvoie les bonus d'XP gagnés. */
+  function afterCook() {
+    ensureWeek();
+    var ch = state.challenges, extra = [];
+    ch.ids.forEach(function (id) {
+      if (ch.done.indexOf(id) !== -1) return;
+      var pr = G.challengeProgress(id, state.cookLog, ch.week, REC.byId);
+      if (pr.done) {
+        ch.done.push(id);
+        state.xp += G.XP.CHALLENGE;
+        extra.push({ label: 'Défi réussi : ' + pr.challenge.title, xp: G.XP.CHALLENGE });
+      }
+    });
+    if (ch.done.length === ch.ids.length && ch.ids.length && ch.perfectWeeks.indexOf(ch.week) === -1) {
+      ch.perfectWeeks.push(ch.week);
+      extra.push({ label: '🏆 Semaine parfaite !', xp: 0 });
+    }
+    return extra;
+  }
+
+  /** Tire les 3 défis de la semaine en cours si besoin (chaque lundi). */
+  function ensureWeek() {
+    var wk = G.weekKey();
+    if (state.challenges.week !== wk) {
+      state.challenges.week = wk;
+      state.challenges.ids = G.pickChallenges(wk);
+      state.challenges.done = [];
+      save();
+    }
+  }
 
   function showCookedModal(r, res) {
     var rt = state.ratings[r.id] || { stars: 0, again: false };
@@ -1441,6 +1539,7 @@
     }, function () { return new Set(state.basics); });
   }
   function init() {
+    ensureWeek();
     setTab('frigo');
   }
 
