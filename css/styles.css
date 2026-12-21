@@ -331,6 +331,34 @@ button { cursor: pointer; }
   .filters .link-btn { grid-column: 1 / -1; justify-self: start; }
 }
 
+
+/* ---------- Sous-onglets et listes ---------- */
+.subtabs { display: flex; gap: 6px; background: var(--beige); padding: 5px; border-radius: 999px; margin-bottom: 16px; overflow-x: auto; }
+.subtab {
+  flex: 1 1 0; min-width: 0; min-height: 44px; border: 0; border-radius: 999px; background: transparent; font-weight: 800; padding: 6px 6px;
+  color: var(--choco-2); white-space: nowrap; font-size: .9rem;
+}
+.subtab .count-pill { min-width: 20px; padding: 1px 6px; font-size: .72rem; }
+.subtab[aria-selected="true"] { background: var(--white); color: var(--terra-ink); box-shadow: var(--shadow); }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.list-row {
+  display: flex; align-items: center; gap: 10px; background: var(--white); border-radius: var(--radius-s); padding: 8px 10px 8px 12px; box-shadow: var(--shadow);
+}
+.list-emoji { font-size: 1.5rem; width: 34px; text-align: center; flex: 0 0 auto; }
+.list-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.list-main strong { overflow-wrap: anywhere; }
+.shop-cat { margin: 18px 0 8px; font-size: 1rem; }
+.shop-cat:first-of-type { margin-top: 4px; }
+.shop-label { display: flex; align-items: center; gap: 10px; flex: 1; cursor: pointer; min-height: 44px; }
+.shop-label input { width: 24px; height: 24px; accent-color: var(--sage-ink); flex: 0 0 auto; }
+.shop-row.checked .list-main strong { text-decoration: line-through; color: var(--choco-2); }
+.shop-row.checked { opacity: .7; }
+.shop-row .chip-x {
+  width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--beige); color: var(--choco);
+  display: grid; place-items: center; font-size: 1rem; flex: 0 0 auto;
+}
+.shop-row .chip-x:hover { background: var(--terra-soft); color: var(--terra-ink); }
+
 /* ---------- Fiche recette ---------- */
 .overlay {
   position: fixed; inset: 0; z-index: 50; background: var(--cream); overflow-y: auto; overscroll-behavior: contain;

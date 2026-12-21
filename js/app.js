@@ -121,6 +121,7 @@
     var el = document.createElement('div');
     el.className = 'toast' + (kind ? ' ' + kind : '');
     el.textContent = msg;
+    while (box.children.length >= 2) box.removeChild(box.firstChild);
     box.appendChild(el);
     setTimeout(function () {
       el.classList.add('out');
@@ -421,7 +422,12 @@
       '</article>';
   }
 
-  function favToggle() { return ''; }   // complété au lot 3
+  function isFav(id) { return state.favorites.indexOf(id) !== -1; }
+  function favToggle(id) {
+    var r = REC.byId[id], on = isFav(id);
+    return '<button type="button" class="fav-toggle" data-action="fav" data-id="' + id + '" aria-pressed="' + on + '" ' +
+      'aria-label="' + (on ? 'Retirer ' + esc(r.name) + ' des favoris' : 'Ajouter ' + esc(r.name) + ' aux favoris') + '">' + (on ? '❤️' : '🤍') + '</button>';
+  }
   function cardExtra() { return ''; }   // complété au lot 6 (mode démo)
 
   function renderRecettes() {
@@ -564,7 +570,12 @@
     $('#sheet').scrollTop = 0;
   }
 
-  function onRecipeOpened() { /* historique : lot 3 */ }
+  function onRecipeOpened(r) {
+    state.history = state.history.filter(function (h) { return h.id !== r.id; });
+    state.history.unshift({ id: r.id, date: new Date().toISOString() });
+    state.history = state.history.slice(0, 20);
+    save();
+  }
 
   function renderSheet() {
     var r = REC.byId[ui.sheetId];
@@ -639,11 +650,27 @@
       '</div></div>';
   }
 
-  function sheetTopRight() { return ''; }       // favori (lot 3)
-  function sheetExtra() { return ''; }          // mode démo (lot 6)
-  function sheetActions() {                     // complété aux lots 3, 4 et 6
-    return '<button type="button" class="btn btn-primary btn-block" data-action="cook-mode">👩‍🍳 Lancer le mode cuisine</button>';
+  function sheetTopRight(r) {
+    var on = isFav(r.id);
+    return '<button type="button" class="round-btn" data-action="fav" data-id="' + r.id + '" aria-pressed="' + on + '" aria-label="' +
+      (on ? 'Retirer des favoris' : 'Ajouter aux favoris') + '">' + (on ? '❤️' : '🤍') + '</button>';
   }
+  function sheetExtra() { return ''; }          // mode démo (lot 6)
+  function sheetActions(r, a) {
+    var on = isFav(r.id);
+    var missing = a.missingMain.concat(a.missingOptional);
+    var inList = missing.length && missing.every(function (id) { return shoppingHas(id); });
+    return cookedButton(r) +
+      '<button type="button" class="btn btn-secondary btn-block" data-action="fav" data-id="' + r.id + '" aria-pressed="' + on + '">' +
+      (on ? '❤️ Dans tes favoris' : '🤍 Ajouter aux favoris') + '</button>' +
+      (a.missingMain.length ?
+        '<button type="button" class="btn btn-secondary btn-block" data-action="add-missing"' + (inList ? ' disabled' : '') + '>' +
+        (inList ? '✓ Manquants déjà dans ta liste' : '🛒 Ajouter les manquants à ma liste de courses (' + a.missingMain.length + ')') + '</button>' :
+        '<p class="muted small" style="text-align:center;margin:0">🛒 Rien à acheter : tu as tous les ingrédients principaux !</p>') +
+      shareButtons(r);
+  }
+  function cookedButton() { return ''; }  // lot 4
+  function shareButtons() { return ''; }  // lot 6
 
   function closeSheet() {
     ui.sheetId = null;
@@ -724,9 +751,140 @@
      8. FAVORIS, HISTORIQUE, COURSES (lot 3) — BILAN (lot 4)
      ========================================================= */
   function renderFavoris() {
-    $('#view-favoris').innerHTML = '<div class="view-head"><h1 id="title-favoris">Favoris</h1></div>' +
-      '<div class="empty"><span class="empty-emoji" aria-hidden="true">💛</span><h2>Bientôt ici</h2><p>Tes recettes préférées, ton historique et ta liste de courses arrivent très vite.</p></div>';
+    var view = $('#view-favoris');
+    var tabs = [
+      { id: 'favoris', label: '❤️ Favoris', n: state.favorites.length },
+      { id: 'historique', label: '🕓 Historique', n: 0 },
+      { id: 'courses', label: '🛒 Courses', n: state.shopping.filter(function (x) { return !x.checked; }).length }
+    ];
+    view.innerHTML = '<div class="view-head"><h1 id="title-favoris">Mes favoris</h1>' +
+      '<p>Tes coups de cœur, ce que tu as regardé et ta liste de courses.</p></div>' +
+      subTabs('fav', tabs, ui.favTab) +
+      '<div id="fav-panel" role="tabpanel" aria-labelledby="subtab-fav-' + ui.favTab + '" tabindex="0">' +
+      (ui.favTab === 'favoris' ? renderFavList() : ui.favTab === 'historique' ? renderHistory() : renderShopping()) +
+      '</div>';
+    if (ui.favTab === 'courses') {
+      bindAutocomplete($('#shop-search'), $('#shop-suggestions'), function (id) {
+        addToShopping([id]); renderFavoris(); $('#shop-search').focus(); announce(ingName(id) + ' ajouté à la liste');
+      }, function () { return new Set(state.shopping.map(function (x) { return x.id; })); });
+    }
   }
+
+  function subTabs(group, tabs, current) {
+    return '<div class="subtabs" role="tablist" aria-label="Sections">' + tabs.map(function (t) {
+      var sel = t.id === current;
+      return '<button type="button" role="tab" class="subtab" id="subtab-' + group + '-' + t.id + '" aria-selected="' + sel + '" ' +
+        'tabindex="' + (sel ? 0 : -1) + '" data-action="subtab" data-group="' + group + '" data-id="' + t.id + '">' +
+        t.label + (t.n ? ' <span class="count-pill">' + t.n + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function renderFavList() {
+    if (!state.favorites.length) {
+      return '<div class="empty"><span class="empty-emoji" aria-hidden="true">💛</span><h2>Pas encore de coup de cœur</h2>' +
+        '<p>Touche le petit cœur 🤍 sur une recette pour la retrouver ici en un clin d\'œil.</p>' +
+        '<button type="button" class="btn btn-primary" data-action="goto" data-tab="recettes">Découvrir des recettes</button></div>';
+    }
+    var f = fridgeSet(), b = basicsSet();
+    return '<div class="recipe-grid">' + state.favorites.map(function (id) {
+      var r = REC.byId[id];
+      return recipeCard({ recipe: r, analysis: M.analyze(r, f, b) });
+    }).join('') + '</div>';
+  }
+
+  function historyRow(entry, label) {
+    var r = REC.byId[entry.id];
+    if (!r) return '';
+    return '<li class="list-row"><span class="list-emoji" aria-hidden="true">' + r.emoji + '</span>' +
+      '<span class="list-main"><strong>' + esc(r.name) + '</strong><span class="muted small">' + label + ' le ' + formatDate(entry.date) + '</span></span>' +
+      '<button type="button" class="btn btn-ghost btn-small" data-action="open-recipe" data-id="' + r.id + '" aria-label="Revoir ' + esc(r.name) + '">Revoir</button></li>';
+  }
+
+  function renderHistory() {
+    var cooked = state.cooked.slice().reverse();
+    var html = '<div class="section" style="margin-top:0"><div class="section-title"><h2>Recettes cuisinées</h2></div>';
+    html += cooked.length ? '<ul class="list">' + cooked.map(function (c) { return historyRow(c, '🍽 Cuisinée'); }).join('') + '</ul>' :
+      '<p class="muted">Quand tu cliques sur « J\'ai cuisiné ça ! », la recette s\'ajoute ici avec la date. 👩‍🍳</p>';
+    html += '</div><div class="section"><div class="section-title"><h2>Consultées récemment</h2>' +
+      (state.history.length ? '<button type="button" class="link-btn" data-action="clear-history">Effacer</button>' : '') + '</div>';
+    html += state.history.length ? '<ul class="list">' + state.history.map(function (h) { return historyRow(h, '👀 Vue'); }).join('') + '</ul>' :
+      '<div class="empty"><span class="empty-emoji" aria-hidden="true">🕓</span><h2>Ton historique est tout neuf</h2><p>Les 20 dernières recettes que tu ouvres apparaîtront ici.</p></div>';
+    return html + '</div>';
+  }
+
+  /* ---------- Liste de courses ---------- */
+  function shoppingHas(id) { return state.shopping.some(function (x) { return x.id === id; }); }
+  function addToShopping(ids, recipeId) {
+    var added = 0;
+    ids.forEach(function (id) {
+      var item = state.shopping.filter(function (x) { return x.id === id; })[0];
+      if (!item) { item = { id: id, checked: false, recipes: [] }; state.shopping.push(item); added++; }
+      else if (item.checked) { item.checked = false; added++; }
+      if (recipeId && item.recipes.indexOf(recipeId) === -1) item.recipes.push(recipeId);
+    });
+    save();
+    updateTabBadges();
+    return added;
+  }
+
+  function shoppingText() {
+    var todo = state.shopping.filter(function (x) { return !x.checked; });
+    var list = todo.length ? todo : state.shopping;
+    return '🛒 Ma liste de courses Rest\'eco\n' + list.map(function (x) { return '• ' + ingName(x.id); }).join('\n');
+  }
+
+  function renderShopping() {
+    var add = '<div class="search-box" style="margin-bottom:14px">' +
+      '<label class="field-label" for="shop-search">Ajouter un article</label>' +
+      '<span class="search-icon" aria-hidden="true" style="top:47px">➕</span>' +
+      '<input id="shop-search" class="input" type="text" autocomplete="off" placeholder="Ex. : citron, lait…" role="combobox" ' +
+      'aria-autocomplete="list" aria-expanded="false" aria-controls="shop-suggestions">' +
+      '<ul id="shop-suggestions" class="suggestions" role="listbox" aria-label="Suggestions d\'articles" hidden></ul></div>';
+    if (!state.shopping.length) {
+      return add + '<div class="empty"><span class="empty-emoji" aria-hidden="true">🛒</span><h2>Ta liste est vide</h2>' +
+        '<p>Dans une recette, touche « Ajouter les manquants à ma liste de courses » : tout arrive ici, sans doublon.</p></div>';
+    }
+    var groups = {};
+    state.shopping.forEach(function (x) { var c = ING.byId[x.id].cat; (groups[c] = groups[c] || []).push(x); });
+    var done = state.shopping.filter(function (x) { return x.checked; }).length;
+    return add + ING.categories.filter(function (c) { return groups[c.id]; }).map(function (c) {
+      return '<h3 class="shop-cat">' + c.e + ' ' + esc(c.name) + '</h3><ul class="list">' + groups[c.id].map(function (x) {
+        var from = x.recipes.map(function (rid) { return REC.byId[rid] ? REC.byId[rid].name : ''; }).filter(Boolean);
+        return '<li class="list-row shop-row' + (x.checked ? ' checked' : '') + '">' +
+          '<label class="shop-label"><input type="checkbox" data-action="shop-check" data-id="' + x.id + '" ' + (x.checked ? 'checked' : '') + '>' +
+          '<span class="list-emoji" aria-hidden="true">' + ingEmoji(x.id) + '</span>' +
+          '<span class="list-main"><strong>' + esc(ingName(x.id)) + '</strong>' +
+          (from.length ? '<span class="muted small">Pour : ' + esc(from.join(', ')) + '</span>' : '') + '</span></label>' +
+          '<button type="button" class="chip-x" data-action="shop-remove" data-id="' + x.id + '" aria-label="Supprimer ' + esc(ingName(x.id)) + ' de la liste">✕</button></li>';
+      }).join('') + '</ul>';
+    }).join('') +
+      '<div class="btn-row" style="margin-top:16px">' +
+      '<button type="button" class="btn btn-primary" data-action="shop-copy">📋 Copier la liste</button>' +
+      '<button type="button" class="btn btn-secondary" data-action="shop-share">📤 Partager</button>' +
+      '</div><div class="btn-row" style="margin-top:10px">' +
+      (done ? '<button type="button" class="btn btn-sage btn-small" data-action="shop-to-fridge">🧺 Ranger les ' + done + ' cochés dans mon frigo</button>' : '') +
+      '<button type="button" class="btn btn-ghost btn-small" data-action="shop-clear">🗑 Tout effacer</button></div>';
+  }
+
+  function copyText(text) {
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy');
+        ta.remove();
+        return Promise.resolve(ok);
+      } catch (e) { return Promise.resolve(false); }
+    }
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).then(function () { return true; }, fallback);
+      }
+    } catch (e) { /* on tente l'autre méthode */ }
+    return fallback();
+  }
+
   function renderBilan() {
     $('#view-bilan').innerHTML = '<div class="view-head"><h1 id="title-bilan">Mon bilan</h1></div>' +
       '<div class="empty"><span class="empty-emoji" aria-hidden="true">📊</span><h2>Bientôt ici</h2><p>Ton compteur anti-fast-food arrive très vite.</p></div>';
@@ -790,6 +948,70 @@
       else state.filters[key] = d[key];
       save(); render(); toast(key === 'all' ? 'Filtres réinitialisés 🙂' : 'Filtre assoupli 🙂');
     },
+    fav: function (el) {
+      var id = el.getAttribute('data-id');
+      var on = isFav(id);
+      var where = el.closest('#sheet') ? (el.closest('.sheet-top') ? '.sheet-top' : '.sheet-actions') : null;
+      if (on) state.favorites = state.favorites.filter(function (x) { return x !== id; });
+      else state.favorites.unshift(id);
+      save();
+      toast(on ? 'Retirée des favoris' : 'Ajoutée aux favoris ❤️');
+      if (!$('#sheet').hidden) renderSheet();
+      // met à jour les cœurs visibles sans tout réafficher
+      $all('.fav-toggle[data-id="' + id + '"]').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(!on)); b.textContent = !on ? '❤️' : '🤍';
+        b.setAttribute('aria-label', (!on ? 'Retirer ' : 'Ajouter ') + REC.byId[id].name + (!on ? ' des favoris' : ' aux favoris'));
+      });
+      if (ui.tab === 'favoris' && $('#sheet').hidden) renderFavoris();
+      if (where) { var again = $('#sheet ' + where + ' [data-action="fav"]'); if (again) again.focus(); }
+    },
+    'add-missing': function () {
+      var r = REC.byId[ui.sheetId];
+      var a = M.analyze(r, fridgeSet(), basicsSet());
+      var n = addToShopping(a.missingMain, r.id);
+      toast(n ? plural(n, 'article ajouté', 'articles ajoutés') + ' à ta liste 🛒' : 'Déjà dans ta liste 👍');
+      renderSheet();
+    },
+    subtab: function (el) {
+      var g = el.getAttribute('data-group'), id = el.getAttribute('data-id');
+      if (g === 'fav') { ui.favTab = id; renderFavoris(); }
+      else { ui.bilanTab = id; renderBilan(); }
+      var t = $('#subtab-' + g + '-' + id); if (t) t.focus();
+    },
+    'clear-history': function () {
+      confirmBox({ title: 'Effacer l\'historique ?', text: 'La liste des recettes consultées sera vidée (les recettes cuisinées restent).', ok: 'Effacer', danger: true,
+        onOk: function () { state.history = []; save(); renderFavoris(); } });
+    },
+    'shop-remove': function (el) {
+      var id = el.getAttribute('data-id');
+      state.shopping = state.shopping.filter(function (x) { return x.id !== id; });
+      save(); renderFavoris(); updateTabBadges(); announce(ingName(id) + ' supprimé de la liste');
+      var first = $('#fav-panel .chip-x') || $('#shop-search'); if (first) first.focus();
+    },
+    'shop-copy': function () {
+      copyText(shoppingText()).then(function (ok) { toast(ok ? 'Liste copiée 📋' : 'Impossible de copier automatiquement 😕'); });
+    },
+    'shop-share': function () {
+      var text = shoppingText();
+      if (navigator.share) {
+        navigator.share({ title: 'Ma liste de courses', text: text }).catch(function (e) {
+          if (!e || e.name !== 'AbortError') copyText(text).then(function (ok) { if (ok) toast('Liste copiée 📋'); });
+        });
+      } else {
+        copyText(text).then(function (ok) { toast(ok ? 'Partage indisponible ici : liste copiée 📋' : 'Partage indisponible 😕'); });
+      }
+    },
+    'shop-to-fridge': function () {
+      var done = state.shopping.filter(function (x) { return x.checked; });
+      done.forEach(function (x) { if (state.fridge.indexOf(x.id) === -1) state.fridge.push(x.id); });
+      state.shopping = state.shopping.filter(function (x) { return !x.checked; });
+      save(); renderFavoris(); updateTabBadges();
+      toast(plural(done.length, 'ingrédient rangé', 'ingrédients rangés') + ' dans ton frigo 🧺');
+    },
+    'shop-clear': function () {
+      confirmBox({ title: 'Effacer la liste ?', text: 'Tous les articles de ta liste de courses seront supprimés.', ok: 'Tout effacer', danger: true,
+        onOk: function () { state.shopping = []; save(); renderFavoris(); updateTabBadges(); } });
+    },
     'toggle-filters': function (el) {
       ui.filtersOpen = !ui.filtersOpen;
       $('#filters-panel').hidden = !ui.filtersOpen;
@@ -849,12 +1071,30 @@
       changeHandlers[name](el);
     }
   });
-  var changeHandlers = { filter: readFilter };
+  var changeHandlers = {
+    filter: readFilter,
+    'shop-check': function (el) {
+      var item = state.shopping.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
+      if (!item) return;
+      item.checked = el.checked;
+      save(); updateTabBadges();
+      el.closest('.shop-row').classList.toggle('checked', el.checked);
+      var id = item.id;
+      renderFavoris();
+      var again = $('#fav-panel input[data-id="' + id + '"]'); if (again) again.focus();
+    }
+  };
   document.addEventListener('input', function (e) {
     if (e.target.id === 'f-orig') readFilter(e.target);
   });
 
   document.addEventListener('keydown', function (e) {
+    var st = e.target.closest && e.target.closest('.subtab');
+    if (st && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      var all = $all('.subtab', st.parentNode), i = all.indexOf(st);
+      var next = all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
+      actions.subtab(next); e.preventDefault(); return;
+    }
     if (e.key === 'Escape') {
       var top = topOverlay();
       if (!top) return;
