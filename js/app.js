@@ -6,6 +6,8 @@
   var REC = window.RestecoRecipes;
   var M = window.RestecoMatching;
   var G = window.RestecoGame;
+  var S = window.RestecoShare;
+  var D = window.RestecoDemo;
 
   /* =========================================================
      1. STOCKAGE (localStorage, avec version et gestion d'erreur)
@@ -260,6 +262,7 @@
 
   function render() {
     renderHeader();
+    $('#demo-banner').hidden = !state.settings.demoMode;
     if (ui.tab === 'frigo') renderFrigo();
     else if (ui.tab === 'recettes') renderRecettes();
     else if (ui.tab === 'favoris') renderFavoris();
@@ -516,7 +519,13 @@
     return '<button type="button" class="fav-toggle" data-action="fav" data-id="' + id + '" aria-pressed="' + on + '" ' +
       'aria-label="' + (on ? 'Retirer ' + esc(r.name) + ' des favoris' : 'Ajouter ' + esc(r.name) + ' aux favoris') + '">' + (on ? '❤️' : '🤍') + '</button>';
   }
-  function cardExtra() { return ''; }   // complété au lot 6 (mode démo)
+  function demoOn() { return !!state.settings.demoMode; }
+  function demoLabel() { return '<span class="demo-label">🎭 ' + D.LABEL + '</span>'; }
+  function demoRecipeLine(r) {
+    var d = D.recipeStats(r.id);
+    return '<div class="demo-line"><span>⭐ ' + d.rating.toFixed(1).replace('.', ',') + '/5 · ' + d.cooks + ' personnes l\'ont cuisinée</span>' + demoLabel() + '</div>';
+  }
+  function cardExtra(r) { return demoOn() ? demoRecipeLine(r) : ''; }
 
   function renderRecettes() {
     var view = $('#view-recettes');
@@ -745,7 +754,7 @@
     return '<button type="button" class="round-btn" data-action="fav" data-id="' + r.id + '" aria-pressed="' + on + '" aria-label="' +
       (on ? 'Retirer des favoris' : 'Ajouter aux favoris') + '">' + (on ? '❤️' : '🤍') + '</button>';
   }
-  function sheetExtra() { return ''; }          // mode démo (lot 6)
+  function sheetExtra(r) { return demoOn() ? demoRecipeLine(r) : ''; }
   function sheetActions(r, a) {
     var on = isFav(r.id);
     var missing = a.missingMain.concat(a.missingOptional);
@@ -764,7 +773,9 @@
     return '<button type="button" class="btn btn-primary btn-block btn-cooked" data-action="cooked">🍽 J\'ai cuisiné ça !' +
       (n ? ' <span class="small">(déjà ' + n + ' fois)</span>' : '') + '</button>';
   }
-  function shareButtons() { return ''; }  // lot 6
+  function shareButtons(r) {
+    return '<button type="button" class="btn btn-ghost btn-block" data-action="challenge" data-id="' + r.id + '">🤝 Défier un ami avec cette recette</button>';
+  }
 
   function closeSheet() {
     ui.sheetId = null;
@@ -1039,7 +1050,33 @@
     return html;
   }
   function bilanExtra() { return renderChallenges() + bilanFacts(); }
-  function bilanFacts() { return ''; } // chiffres clés (lot 6)
+  function bilanFacts() { return factsBox() + (demoOn() ? demoCommunity() : ''); }
+
+  /** Chiffres réels et sourcés sur le gaspillage alimentaire (voir README). */
+  function factsBox() {
+    return '<div class="facts-box"><h2>🌱 Pourquoi c\'est important</h2><ul>' +
+      '<li>En France, environ <strong>10 millions de tonnes</strong> de nourriture sont perdues ou gaspillées chaque année, soit à peu près <strong>150 kg par habitant</strong>.</li>' +
+      '<li>Leur valeur théorique est estimée à <strong>16 milliards d\'euros</strong> par an.</li>' +
+      '<li>Leur production a émis <strong>15,3 millions de tonnes d\'équivalent CO₂</strong>, soit environ <strong>3 %</strong> des émissions du pays.</li>' +
+      '</ul><p class="facts-source">Source : ADEME, « Pertes et gaspillages alimentaires : l\'état des lieux et leur gestion par étapes de la chaîne alimentaire », 2016.</p>' +
+      '<p class="facts-cta">Chaque reste cuisiné, c\'est un petit pas qui compte. 💪</p></div>';
+  }
+
+  function demoCommunity() {
+    var top = D.weekTop(REC.list, G.weekKey(), 5);
+    var feed = D.feed(REC.list, todayKey(), 6);
+    return '<div class="section demo-block"><div class="section-title"><h2>🏆 Recettes de la semaine</h2></div>' + demoLabel() +
+      '<ol class="list" style="margin-top:8px">' + top.map(function (t, i) {
+        return '<li class="list-row"><span class="rank" aria-hidden="true">' + (i + 1) + '</span><span class="list-emoji" aria-hidden="true">' + t.recipe.emoji + '</span>' +
+          '<span class="list-main"><strong>' + esc(t.recipe.name) + '</strong><span class="small muted">' + t.cooks + ' fois cette semaine (fictif)</span></span>' +
+          '<button type="button" class="btn btn-ghost btn-small" data-action="open-recipe" data-id="' + t.recipe.id + '" aria-label="Voir ' + esc(t.recipe.name) + '">Voir</button></li>';
+      }).join('') + '</ol></div>' +
+      '<div class="section demo-block"><div class="section-title"><h2>👀 Cuisiné récemment</h2></div>' + demoLabel() +
+      '<ul class="list" style="margin-top:8px">' + feed.map(function (f) {
+        return '<li class="list-row"><span class="list-emoji" aria-hidden="true">' + f.recipe.emoji + '</span>' +
+          '<span class="list-main"><strong>' + esc(f.name) + ' a cuisiné ' + esc(f.recipe.name) + '</strong><span class="small muted">il y a ' + f.minutes + ' min · profil fictif</span></span></li>';
+      }).join('') + '</ul></div>';
+  }
 
   function renderChallenges() {
     ensureWeek();
@@ -1107,7 +1144,10 @@
           '</div>';
       }).join('') + '</div>';
   }
-  function badgeShare() { return ''; } // lot 6
+  function badgeShare(s) {
+    if (!s.level) return '';
+    return '<button type="button" class="btn btn-ghost btn-small badge-share" data-action="share-badge" data-id="' + s.badge.id + '" aria-label="Partager le badge ' + esc(s.badge.name) + '">📤 Partager</button>';
+  }
 
   function renderPassport() {
     var pp = G.passport(REC.list, state.cookLog, REC.byId);
@@ -1235,13 +1275,68 @@
     }, 'cooked-modal');
     if (res.levelUp || res.unlocked.length) confetti();
   }
-  function levelShare() { return ''; }  // lot 6
-  function cookedShare() { return ''; } // lot 6
+  function levelShare() {
+    return '<button type="button" class="btn btn-secondary btn-small" data-action="share-level">📤 Partager</button>';
+  }
+  function cookedShare(r) {
+    return '<button type="button" class="btn btn-secondary" data-action="share-cooked" data-id="' + r.id + '">📸 Partager ma réussite</button>';
+  }
 
   function saveRating(id, patch) {
     var cur = state.ratings[id] || { stars: 0, again: false };
     state.ratings[id] = Object.assign(cur, patch, { date: new Date().toISOString() });
     save();
+  }
+
+  /* ---------- Partage ---------- */
+  function shareStory(opts, filename, text) {
+    toast('Préparation de ton image… 🎨');
+    return S.drawStory(opts).then(function (canvas) {
+      window.RestecoApp.lastShareCanvas = canvas; // pour les tests
+      return S.shareCanvas(canvas, filename, text);
+    }).then(function (res) {
+      if (res === 'downloaded') toast('Image téléchargée 📸 Publie-la où tu veux !');
+      else if (res === 'shared') toast('Merci pour le partage ! 💛');
+    }).catch(function () { toast('Impossible de créer l\'image sur cet appareil 😕'); });
+  }
+
+  function myStatsCards() {
+    var st = currentStats(), lv = G.levelFor(state.xp);
+    return [{ e: lv.e, value: lv.name, label: 'mon niveau' }, { e: '💶', value: euros(st.saved), label: 'économisés vs fast-food' }];
+  }
+
+  function shareCooked(id) {
+    var r = REC.byId[id], u = universe(r.universe);
+    return shareStory({ kicker: 'Fait maison ! 🎉', title: r.name, subtitle: r.flag + ' ' + r.origin + ' · ' + u.name,
+      emoji: r.emoji, c1: u.color, c2: u.color2, stats: myStatsCards() },
+    'resteco-' + r.id + '.png', 'J\'ai cuisiné « ' + r.name + ' » au lieu d\'aller au fast-food ! 🍳 #Resteco');
+  }
+  function shareLevel() {
+    var lv = G.levelFor(state.xp), st = currentStats();
+    return shareStory({ kicker: 'Niveau supérieur !', title: lv.name, subtitle: 'Niveau ' + (lv.index + 1) + ' sur ' + G.LEVELS.length + ' en cuisinant mes restes',
+      emoji: lv.e, c1: '#A84E2F', c2: '#D9A03F', stats: [{ e: '🍽', value: String(st.meals), label: 'repas faits maison' }, { e: '💶', value: euros(st.saved), label: 'économisés' }] },
+    'resteco-niveau.png', 'Je suis passé·e ' + lv.name + ' sur Rest\'eco ! 👩‍🍳');
+  }
+  function shareBadge(id) {
+    var s0 = G.badgeStatus(currentStats()).filter(function (x) { return x.badge.id === id; })[0];
+    if (!s0 || !s0.level) return;
+    var tier = s0.badge.tiers.length > 1 ? ' · ' + G.TIER_LABELS[s0.tier] : '';
+    return shareStory({ kicker: 'Badge débloqué !', title: s0.badge.name + tier, subtitle: s0.badge.desc,
+      emoji: s0.badge.e, c1: '#5E6B45', c2: '#B5C48F', stats: myStatsCards() },
+    'resteco-badge-' + id + '.png', 'Nouveau badge sur Rest\'eco : ' + s0.badge.name + tier + ' 🏅');
+  }
+
+  function challengeFriend(id) {
+    var r = REC.byId[id];
+    var url = S.recipeLink(id);
+    var text = 'Je te défie de cuisiner « ' + r.name + ' » ! ' + r.emoji + ' ' + r.tagline;
+    if (navigator.share) {
+      navigator.share({ title: 'Défi Rest\'eco', text: text, url: url }).catch(function (e) {
+        if (!e || e.name !== 'AbortError') copyText(text + '\n' + url).then(function (ok) { if (ok) toast('Lien du défi copié 📋'); });
+      });
+    } else {
+      copyText(text + '\n' + url).then(function (ok) { toast(ok ? 'Lien du défi copié 📋 Envoie-le à un ami !' : url); });
+    }
   }
 
   /* ---------- « Surprends-moi » ---------- */
@@ -1428,6 +1523,10 @@
       if (!res.gain.capped) toast('+' + (res.gain.total + res.extra.reduce(function (s, x) { return s + x.xp; }, 0)) + ' XP', 'xp');
     },
     surprise: function () { surprise(); },
+    challenge: function (el) { challengeFriend(el.getAttribute('data-id')); },
+    'share-cooked': function (el) { shareCooked(el.getAttribute('data-id')); },
+    'share-level': function () { shareLevel(); },
+    'share-badge': function (el) { shareBadge(el.getAttribute('data-id')); },
     'toggle-filters': function (el) {
       ui.filtersOpen = !ui.filtersOpen;
       $('#filters-panel').hidden = !ui.filtersOpen;
@@ -1538,9 +1637,22 @@
       announce(ingName(id) + ' ajouté aux basiques');
     }, function () { return new Set(state.basics); });
   }
+  /** Ouvre une recette si l'adresse contient ?recette=id (lien « Défier un ami »). */
+  function openFromLink() {
+    var id = null;
+    try { id = new URLSearchParams(location.search).get('recette'); } catch (e) { id = null; }
+    if (!id) return false;
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* rien */ }
+    if (!REC.byId[id]) { toast('Cette recette est introuvable 🤔'); return false; }
+    openRecipe(id);
+    toast('Un ami te lance un défi ! 🤝');
+    return true;
+  }
+
   function init() {
     ensureWeek();
     setTab('frigo');
+    openFromLink();
   }
 
   // Exposé pour les tests automatiques

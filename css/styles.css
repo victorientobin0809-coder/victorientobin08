@@ -505,6 +505,26 @@ button { cursor: pointer; }
 .album-item.got .album-e { filter: drop-shadow(0 2px 3px rgba(0,0,0,.2)); opacity: 1; }
 .album-item.got .album-name { text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
 
+
+/* ---------- Chiffres clés ---------- */
+.facts-box { background: var(--sage-soft); border-radius: var(--radius-l); padding: 16px 18px; margin-top: 24px; }
+.facts-box h2 { font-size: 1.2rem; color: var(--sage-ink); }
+.facts-box ul { margin: 0 0 8px; padding-left: 20px; }
+.facts-box li { margin-bottom: 6px; }
+.facts-source { font-size: .78rem; color: var(--choco-2); margin: 0 0 6px; }
+.facts-cta { font-weight: 800; margin: 0; }
+
+/* ---------- Mode démo ---------- */
+.demo-banner { position: sticky; top: 0; z-index: 25; }
+.demo-banner:not([hidden]) + .app-header { top: 32px; }
+.demo-label {
+  display: inline-block; background: var(--choco); color: var(--cream); border-radius: 6px; padding: 2px 8px;
+  font-size: .7rem; font-weight: 800; letter-spacing: .02em;
+}
+.demo-line { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: .82rem; font-weight: 700; color: var(--choco); margin-top: 4px; }
+.sheet-content .demo-line { margin: 10px 0 0; }
+.badge-share { margin-top: 8px; }
+
 /* ---------- Fiche recette ---------- */
 .overlay {
   position: fixed; inset: 0; z-index: 50; background: var(--cream); overflow-y: auto; overscroll-behavior: contain;
