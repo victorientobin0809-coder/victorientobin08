@@ -91,11 +91,47 @@ Après une modification, change le numéro `CACHE = 'resteco-v2'` dans `sw.js` (
 
 ## 6. Photos et crédits
 
-Les photos de recettes doivent venir de **Wikimedia Commons** et d’**Openverse**, sous licence CC0, domaine public, CC BY ou CC BY-SA uniquement. Elles sont rangées dans `images/recipes/` (WebP de 600 et 1 200 px de large, format 4:3) et `images/ingredients/` (240 px). Chaque image est listée dans `images/credits.json` avec son titre, son auteur, sa licence, le lien de la licence, sa page source et la mention « image redimensionnée ». La page « Crédits photos » des réglages affiche ces informations.
+Les photos de recettes viennent toutes de **Wikimedia Commons**, sous licence CC0, domaine public, CC BY ou CC BY-SA uniquement (les licences NC, ND ou inconnues sont refusées). Openverse était prévu en complément, mais son quota de recherche anonyme était épuisé pendant la collecte ; il n’a donc pas servi. Les photos sont rangées dans `images/recipes/`, en WebP de 600 et 1 200 px de large, au format 4:3. Chaque image est listée dans `images/credits.json` avec son titre, son auteur, sa licence, le lien de la licence, sa page source et la mention « Image redimensionnée et recadrée ». La page « Crédits photos » des réglages affiche ces informations.
 
-**État actuel : aucune photo n’est encore intégrée.** Les sites d’images n’étaient pas accessibles depuis l’environnement de développement. En attendant, chaque recette s’affiche sur un aplat beige avec son origine et son nom. L’appli ne montre jamais d’image cassée. Le service worker met les photos en cache au fil de la consultation, sans téléchargement préalable.
+**État actuel : 64 recettes sur 64 ont une photo.** Chaque photo a été regardée avant d’être retenue : elle doit montrer le plat, être nette et appétissante, sans texte, filigrane ni visage.
 
-Pour ajouter une photo : place `<id>-600.webp` et `<id>-1200.webp` dans `images/recipes/`, ajoute son crédit dans `images/credits.json` et l’entrée correspondante dans `js/photos.js`.
+- **36 photos sont exactes** : elles montrent le plat de la recette.
+- **28 photos sont approchantes** : aucune photo libre et correcte du plat exact n’existait. Elles montrent un plat proche ou l’ingrédient principal, et la page Crédits le signale. Voici la liste :
+
+- Croque pesto-mozza : photo d’un croque-monsieur classique.
+- Gratin de chou-fleur au curry : photo d’un gratin de chou-fleur au fromage, sans curry.
+- Parmentier patate douce et lentilles : photo d’un hachis parmentier classique, à la pomme de terre.
+- Croziflette express aux pâtes : photo d’une tartiflette classique, aux pommes de terre.
+- Dal de lentilles corail au coco : photo d’un dal de lentilles classique.
+- Quiche sans pâte poireau-chèvre : photo d’une quiche aux poireaux avec pâte.
+- Burger végé aux haricots rouges : photo d’un burger végétarien.
+- Pizza tortilla à la poêle : photo d’une pizza margherita classique.
+- Salade de lentilles, pomme et noix : photo d’une salade de lentilles, sans pomme ni noix.
+- Carpaccio de betterave, orange et feta : photo d’une salade de betteraves.
+- Pâtes au pesto de fanes de radis : photo de pâtes au pesto de basilic.
+- Taboulé de chou-fleur cru : photo d’un taboulé libanais classique, au boulgour.
+- Courgettes farcies quinoa-feta : photo de courgettes farcies aux légumes.
+- Pain perdu salé tomate-basilic : photo d’un pain perdu servi avec du bacon.
+- Porridge salé épinards et œuf : photo d’un bol de flocons d’avoine, version sucrée.
+- Mug cake banane-cacao : photo d’un cake à la banane.
+- Salade fraise, tomate et mozzarella : photo d’une salade tomate-mozzarella, sans fraise.
+- Houmous rose de betterave : photo de houmous de betterave et d’épinards.
+- Toasts d’écrasé de petits pois, menthe et feta : photo de petits pois écrasés, sans le pain.
+- Parmentier de poisson aux poireaux : photo d’une tourte au poisson.
+- Velouté carotte, orange et gingembre : photo d’un velouté de carottes, sans orange.
+- Grilled cheese pomme-cheddar-miel : photo d’un grilled cheese classique, sans pomme.
+- Poulet moutarde et miel : photo de poulet rôti aux pommes de terre, sans sauce moutarde-miel.
+- Crumble poire-chocolat : photo d’un crumble poire et mûres, sans chocolat.
+- Wrap tenders croustillants au four : photo d’un wrap au poulet.
+- Chou-fleur rôti entier, sauce yaourt-menthe : photo de l’ingrédient principal, un chou-fleur entier.
+- Bouchées de chou-fleur buffalo : photo de l’ingrédient principal, des bouquets de chou-fleur.
+- Wok de brocoli, cacahuètes et sauce orange : photo de brocoli et légumes rôtis, sans sauce à l’orange.
+
+Les ingrédients gardent leurs icônes. Le serveur d’images de Wikimedia limitait fortement le nombre de téléchargements, et la collecte a été réservée aux photos de recettes. Le dossier `images/ingredients/` reste donc vide ; l’appli sait déjà afficher une vignette d’ingrédient si on en ajoute une.
+
+Si une photo ne se charge pas, la recette s’affiche sur un aplat beige avec son origine et son nom. L’appli ne montre jamais d’image cassée. Le service worker met les photos en cache au fil de la consultation, sans téléchargement préalable.
+
+Pour remplacer une photo : place `<id>-600.webp` et `<id>-1200.webp` dans `images/recipes/`, mets à jour son crédit dans `images/credits.json` et l’entrée correspondante dans `js/photos.js`.
 
 ## 7. Organisation des fichiers
 

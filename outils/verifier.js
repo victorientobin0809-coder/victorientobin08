@@ -67,10 +67,11 @@ const recipes = REC.list;
     });
     if (c.license && (!ALLOWED.test(c.license.trim()) || /NC|ND/i.test(c.license))) problems.push(name + ' : licence refusée (' + c.license + ')');
     if (c.changes && !/redimensionn/i.test(c.changes)) problems.push(name + ' : la mention « image redimensionnée » manque');
-    if (c.file && !fs.existsSync(path.join(ROOT, c.file))) problems.push(name + ' : fichier absent');
+    (c.files || [c.file]).forEach((f) => { if (f && !fs.existsSync(path.join(ROOT, f))) problems.push(f + ' : fichier absent'); });
   });
   // toute image du dossier images/ doit avoir un crédit
-  const credited = new Set(list.map((c) => c.file));
+  const credited = new Set();
+  list.forEach((c) => (c.files || [c.file]).forEach((f) => credited.add(f)));
   files.filter((f) => /\.webp$/.test(f) && rel(f).startsWith('images/'))
     .forEach((f) => { if (!credited.has(rel(f))) problems.push(rel(f) + ' : aucun crédit'); });
   if (PH.credits.length !== list.length) problems.push('js/photos.js et images/credits.json ne listent pas le même nombre de crédits');

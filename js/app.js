@@ -1816,7 +1816,7 @@
       '<div class="panel-top"><button type="button" class="icon-btn" data-action="settings-back" aria-label="Retour aux réglages" data-autofocus>' + ic('arrow-left') + '</button>' +
       '<h1 id="settings-title">Crédits photos</h1>' +
       '<button type="button" class="icon-btn" data-action="close-settings" aria-label="Fermer les réglages">' + ic('x') + '</button></div>' +
-      '<p class="muted">Photos sous licence libre (CC0, domaine public, CC BY ou CC BY-SA), issues de Wikimedia Commons et d’Openverse. Chaque image a été redimensionnée et recadrée. La liste complète se trouve aussi dans le fichier images/credits.json.</p>' +
+      '<p class="muted">Photos sous licence libre (CC0, domaine public, CC BY ou CC BY-SA), toutes issues de Wikimedia Commons. Chaque image a été redimensionnée et recadrée. La liste complète se trouve aussi dans le fichier images/credits.json.</p>' +
       (list.length ? '<ul class="credits">' + list.map(function (c) {
         var target = c.type === 'recipe' ? (byRecipe[c.id] || c.id) : ingName(c.id);
         return '<li class="card credit">' +

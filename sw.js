@@ -4,7 +4,7 @@
  * Les photos ne sont pas téléchargées à l'avance : elles sont gardées au fur et à mesure
  * qu'elles s'affichent, dans un cache séparé et limité.
  */
-var CACHE = 'resteco-v2';
+var CACHE = 'resteco-v3';
 var PHOTO_CACHE = 'resteco-photos-v1';
 var PHOTO_MAX = 160;
 var ASSETS = [

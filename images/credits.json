@@ -1,4 +1,1093 @@
 {
-  "description": "Crédits des photos de Rest'eco. Licences acceptées : CC0, domaine public, CC BY, CC BY-SA. Chaque image est redimensionnée et recadrée.",
-  "images": []
+  "description": "Crédits des photos de Rest’eco. Licences acceptées : CC0, domaine public, CC BY, CC BY-SA. Chaque image est redimensionnée et recadrée.",
+  "images": [
+    {
+      "type": "recipe",
+      "id": "bibimbap",
+      "file": "images/recipes/bibimbap-1200.webp",
+      "title": "20150508최광모DSC09689",
+      "author": "최광모",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:20150508%EC%B5%9C%EA%B4%91%EB%AA%A8DSC09689.JPG",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/bibimbap-1200.webp",
+        "images/recipes/bibimbap-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "chana-masala",
+      "file": "images/recipes/chana-masala-1200.webp",
+      "title": "Chana masala (5727362126)",
+      "author": "Johan Bichel Lindegaard from Copenhagen, Denmark",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Chana_masala_(5727362126).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/chana-masala-1200.webp",
+        "images/recipes/chana-masala-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "croque-pesto",
+      "file": "images/recipes/croque-pesto-1200.webp",
+      "title": "Asparagi alla Bismarck and croque-monsieur (4717894679)",
+      "author": "Kimberly Vardeman from Lubbock, TX, USA",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Asparagi_alla_Bismarck_and_croque-monsieur_(4717894679).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un croque-monsieur classique.",
+      "files": [
+        "images/recipes/croque-pesto-1200.webp",
+        "images/recipes/croque-pesto-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "falafels-four",
+      "file": "images/recipes/falafels-four-1200.webp",
+      "title": "20240815 Falafel Plate Restaurant The Hummusapiens Berlin anagoria",
+      "author": "Anagoria",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:20240815_Falafel_Plate_Restaurant_The_Hummusapiens_Berlin_anagoria.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/falafels-four-1200.webp",
+        "images/recipes/falafels-four-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "gado-gado",
+      "file": "images/recipes/gado-gado-1200.webp",
+      "title": "Gado Gado PTG Gourmet IITMandi Nov17 D72 3256",
+      "author": "Timothy A. Gonsalves",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Gado_Gado_PTG_Gourmet_IITMandi_Nov17_D72_3256.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/gado-gado-1200.webp",
+        "images/recipes/gado-gado-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "gratin-choufleur-curry",
+      "file": "images/recipes/gratin-choufleur-curry-1200.webp",
+      "title": "Cauliflower cheese side dish for Sunday roast at The Black Bull, Fyfield, Essex, England",
+      "author": "Acabashi",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Cauliflower_cheese_side_dish_for_Sunday_roast_at_The_Black_Bull,_Fyfield,_Essex,_England.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un gratin de chou-fleur au fromage, sans curry.",
+      "files": [
+        "images/recipes/gratin-choufleur-curry-1200.webp",
+        "images/recipes/gratin-choufleur-curry-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "mafe",
+      "file": "images/recipes/mafe-1200.webp",
+      "title": "African Chicken Peanut Stew (37673757141)",
+      "author": "A Healthier Michigan from Detroit, United States",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:African_Chicken_Peanut_Stew_(37673757141).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/mafe-1200.webp",
+        "images/recipes/mafe-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "mujadara",
+      "file": "images/recipes/mujadara-1200.webp",
+      "title": "Ailin13VeganRiceAndLentil",
+      "author": "AilinParsa",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:Ailin13VeganRiceAndLentil.JPG",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/mujadara-1200.webp",
+        "images/recipes/mujadara-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "pad-thai",
+      "file": "images/recipes/pad-thai-1200.webp",
+      "title": "2021-01-31 19-05-03 ILCE-7C DSC02421 DxO (50996420296)",
+      "author": "Miguel Discart from Bruxelles, Belgique",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2021-01-31_19-05-03_ILCE-7C_DSC02421_DxO_(50996420296).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/pad-thai-1200.webp",
+        "images/recipes/pad-thai-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "parmentier-patate-douce",
+      "file": "images/recipes/parmentier-patate-douce-1200.webp",
+      "title": "Hachis parmentier 02",
+      "author": "Bycro",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Hachis_parmentier_02.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un hachis parmentier classique, à la pomme de terre.",
+      "files": [
+        "images/recipes/parmentier-patate-douce-1200.webp",
+        "images/recipes/parmentier-patate-douce-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "picadillo",
+      "file": "images/recipes/picadillo-1200.webp",
+      "title": "Mexican Dish",
+      "author": "Jlimpsey1963",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Mexican_Dish.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/picadillo-1200.webp",
+        "images/recipes/picadillo-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "tartiflette-pates",
+      "file": "images/recipes/tartiflette-pates-1200.webp",
+      "title": "Une tartiflette sortie du four",
+      "author": "Benoît Prieur",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:Une_tartiflette_sortie_du_four.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’une tartiflette classique, aux pommes de terre.",
+      "files": [
+        "images/recipes/tartiflette-pates-1200.webp",
+        "images/recipes/tartiflette-pates-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "yassa",
+      "file": "images/recipes/yassa-1200.webp",
+      "title": "Poulet Yassa A la Banane Ivoirienne Restaurant Africain",
+      "author": "Banane ivoirienne",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Poulet_Yassa_A_la_Banane_Ivoirienne_Restaurant_Africain.JPG",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/yassa-1200.webp",
+        "images/recipes/yassa-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "nasi-goreng",
+      "file": "images/recipes/nasi-goreng-1200.webp",
+      "title": "Gili Meno Island, Nasi goreng, Fried rice with juice, Indonesia",
+      "author": "Vyacheslav Argenberg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Gili_Meno_Island,_Nasi_goreng,_Fried_rice_with_juice,_Indonesia.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/nasi-goreng-1200.webp",
+        "images/recipes/nasi-goreng-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "shakshuka",
+      "file": "images/recipes/shakshuka-1200.webp",
+      "title": "Shakshuka (28310896066)",
+      "author": "Luca Nebuloni from Milan, Italy",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Shakshuka_(28310896066).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/shakshuka-1200.webp",
+        "images/recipes/shakshuka-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "dal-coco",
+      "file": "images/recipes/dal-coco-1200.webp",
+      "title": "Dal soup (Indian lentil dish)",
+      "author": "Pelican",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Dal_soup_(Indian_lentil_dish).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un dal de lentilles classique.",
+      "files": [
+        "images/recipes/dal-coco-1200.webp",
+        "images/recipes/dal-coco-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "okonomiyaki",
+      "file": "images/recipes/okonomiyaki-1200.webp",
+      "title": "Homemade okonomiyaki",
+      "author": "GiveMeMollusks",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:Homemade_okonomiyaki.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/okonomiyaki-1200.webp",
+        "images/recipes/okonomiyaki-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "huevos-rancheros",
+      "file": "images/recipes/huevos-rancheros-1200.webp",
+      "title": "Huevos rancheros mexicanos",
+      "author": "William Neuheisel",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Huevos_rancheros_mexicanos.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/huevos-rancheros-1200.webp",
+        "images/recipes/huevos-rancheros-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "quiche-sans-pate",
+      "file": "images/recipes/quiche-sans-pate-1200.webp",
+      "title": "Bacon-Lauch-Quiche (5352670132)",
+      "author": "Katrin Gilger",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Bacon-Lauch-Quiche_(5352670132).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’une quiche aux poireaux avec pâte.",
+      "files": [
+        "images/recipes/quiche-sans-pate-1200.webp",
+        "images/recipes/quiche-sans-pate-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "patatas-bravas",
+      "file": "images/recipes/patatas-bravas-1200.webp",
+      "title": "Patatas bravas (49415380638)",
+      "author": "Kent Wang from London, United Kingdom",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Patatas_bravas_(49415380638).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/patatas-bravas-1200.webp",
+        "images/recipes/patatas-bravas-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "burger-haricots",
+      "file": "images/recipes/burger-haricots-1200.webp",
+      "title": "Food topic image Veggie burger",
+      "author": "Veggie_burger_flickr_user_bradleyj_creative_commons.jpg: bradley j derivative work: Pbsouthwood",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Food_topic_image_Veggie_burger.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un burger végétarien.",
+      "files": [
+        "images/recipes/burger-haricots-1200.webp",
+        "images/recipes/burger-haricots-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "tacos-chou-rouge",
+      "file": "images/recipes/tacos-chou-rouge-1200.webp",
+      "title": "Tacos (39523163395)",
+      "author": "Stock Catalog",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Tacos_(39523163395).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/tacos-chou-rouge-1200.webp",
+        "images/recipes/tacos-chou-rouge-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "kebab-maison",
+      "file": "images/recipes/kebab-maison-1200.webp",
+      "title": "Döner Kebab",
+      "author": "Tim Reckmann",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:D%C3%B6ner_Kebab.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/kebab-maison-1200.webp",
+        "images/recipes/kebab-maison-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "pizza-tortilla",
+      "file": "images/recipes/pizza-tortilla-1200.webp",
+      "title": "Margherita pizza on plate",
+      "author": "Shisma",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Margherita_pizza_on_plate.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’une pizza margherita classique.",
+      "files": [
+        "images/recipes/pizza-tortilla-1200.webp",
+        "images/recipes/pizza-tortilla-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "hot-dog-chou",
+      "file": "images/recipes/hot-dog-chou-1200.webp",
+      "title": "Hot dog 01",
+      "author": "stu_spivack",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Hot_dog_01.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/hot-dog-chou-1200.webp",
+        "images/recipes/hot-dog-chou-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "fish-chips-four",
+      "file": "images/recipes/fish-chips-four-1200.webp",
+      "title": "Traditional fish and chips",
+      "author": "MagdaBarascu",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Traditional_fish_and_chips.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/fish-chips-four-1200.webp",
+        "images/recipes/fish-chips-four-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "banh-mi",
+      "file": "images/recipes/banh-mi-1200.webp",
+      "title": "Bánh mì at Vibami",
+      "author": "JIP",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:B%C3%A1nh_m%C3%AC_at_Vibami.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/banh-mi-1200.webp",
+        "images/recipes/banh-mi-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "frites-patate-douce",
+      "file": "images/recipes/frites-patate-douce-1200.webp",
+      "title": "Sweet Potato Fries",
+      "author": "Sanjay Acharya",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sweet_Potato_Fries.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/frites-patate-douce-1200.webp",
+        "images/recipes/frites-patate-douce-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "burrito-bowl",
+      "file": "images/recipes/burrito-bowl-1200.webp",
+      "title": "Steak burrito bowl at La Casa Restaurant in Sonoma, California - Sarah Stierch 03",
+      "author": "Missvain",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Steak_burrito_bowl_at_La_Casa_Restaurant_in_Sonoma,_California_-_Sarah_Stierch_03.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/burrito-bowl-1200.webp",
+        "images/recipes/burrito-bowl-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "cheese-naan",
+      "file": "images/recipes/cheese-naan-1200.webp",
+      "title": "Cheese naan 20260427 - 01",
+      "author": "Wiki Asmah",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Cheese_naan_20260427_-_01.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/cheese-naan-1200.webp",
+        "images/recipes/cheese-naan-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "salade-lentilles-pomme",
+      "file": "images/recipes/salade-lentilles-pomme-1200.webp",
+      "title": "Lentil salad (29308018298)",
+      "author": "Joey Doll",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Lentil_salad_(29308018298).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’une salade de lentilles, sans pomme ni noix.",
+      "files": [
+        "images/recipes/salade-lentilles-pomme-1200.webp",
+        "images/recipes/salade-lentilles-pomme-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "lentilles-lyonnaises",
+      "file": "images/recipes/lentilles-lyonnaises-1200.webp",
+      "title": "Salade de lentilles au Bouillon de Lyon en février 2023",
+      "author": "Benoît Prieur",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:Salade_de_lentilles_au_Bouillon_de_Lyon_en_f%C3%A9vrier_2023.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/lentilles-lyonnaises-1200.webp",
+        "images/recipes/lentilles-lyonnaises-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "buddha-bowl",
+      "file": "images/recipes/buddha-bowl-1200.webp",
+      "title": "Vegan Buddha Bowl",
+      "author": "FitTasteTic",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Vegan_Buddha_Bowl.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/buddha-bowl-1200.webp",
+        "images/recipes/buddha-bowl-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "carpaccio-betterave",
+      "file": "images/recipes/carpaccio-betterave-1200.webp",
+      "title": "Beets salad",
+      "author": "gran",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Beets_salad.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’une salade de betteraves.",
+      "files": [
+        "images/recipes/carpaccio-betterave-1200.webp",
+        "images/recipes/carpaccio-betterave-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "pesto-fanes",
+      "file": "images/recipes/pesto-fanes-1200.webp",
+      "title": "Trofie al pesto",
+      "author": "Eluinie",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Trofie_al_pesto.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo de pâtes au pesto de basilic.",
+      "files": [
+        "images/recipes/pesto-fanes-1200.webp",
+        "images/recipes/pesto-fanes-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "brownie-haricots",
+      "file": "images/recipes/brownie-haricots-1200.webp",
+      "title": "Black bean Brownies (34470711140)",
+      "author": "A Healthier Michigan from Detroit, United States",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Black_bean_Brownies_(34470711140).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/brownie-haricots-1200.webp",
+        "images/recipes/brownie-haricots-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "soupe-concombre",
+      "file": "images/recipes/soupe-concombre-1200.webp",
+      "title": "Cucumber soup-2387",
+      "author": "Raimond Spekking",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Cucumber_soup-2387.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/soupe-concombre-1200.webp",
+        "images/recipes/soupe-concombre-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "taboule-choufleur",
+      "file": "images/recipes/taboule-choufleur-1200.webp",
+      "title": "Traditional Tabbouleh",
+      "author": "Artusername",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Traditional_Tabbouleh.JPG",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un taboulé libanais classique, au boulgour.",
+      "files": [
+        "images/recipes/taboule-choufleur-1200.webp",
+        "images/recipes/taboule-choufleur-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "courgettes-farcies-quinoa",
+      "file": "images/recipes/courgettes-farcies-quinoa-1200.webp",
+      "title": "Zucchini stuffed with vegetables",
+      "author": "MOs810",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Zucchini_stuffed_with_vegetables.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo de courgettes farcies aux légumes.",
+      "files": [
+        "images/recipes/courgettes-farcies-quinoa-1200.webp",
+        "images/recipes/courgettes-farcies-quinoa-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "tajine-legumes",
+      "file": "images/recipes/tajine-legumes-1200.webp",
+      "title": "Tagine-plated (3645137252)",
+      "author": "Karen and Brad Emerson",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Tagine-plated_(3645137252).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/tajine-legumes-1200.webp",
+        "images/recipes/tajine-legumes-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "pain-perdu-sale",
+      "file": "images/recipes/pain-perdu-sale-1200.webp",
+      "title": "French Toast 3",
+      "author": "Misaochaaan",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:French_Toast_3.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un pain perdu servi avec du bacon.",
+      "files": [
+        "images/recipes/pain-perdu-sale-1200.webp",
+        "images/recipes/pain-perdu-sale-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "smash-burger",
+      "file": "images/recipes/smash-burger-1200.webp",
+      "title": "Smashburger",
+      "author": "Kamil",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Smashburger.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/smash-burger-1200.webp",
+        "images/recipes/smash-burger-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "quesadillas",
+      "file": "images/recipes/quesadillas-1200.webp",
+      "title": "Cheese quesadillas with guacamole and sour cream (31712732886)",
+      "author": "Ruth Hartnup from Vancouver, Canada",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Cheese_quesadillas_with_guacamole_and_sour_cream_(31712732886).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/quesadillas-1200.webp",
+        "images/recipes/quesadillas-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "galettes-courgette",
+      "file": "images/recipes/galettes-courgette-1200.webp",
+      "title": "Mücver - Etci Kitchen 2025-09-22",
+      "author": "Andy Li",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:M%C3%BCcver_-_Etci_Kitchen_2025-09-22.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/galettes-courgette-1200.webp",
+        "images/recipes/galettes-courgette-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "porridge-sale",
+      "file": "images/recipes/porridge-sale-1200.webp",
+      "title": "Healthy Breakfast (Unsplash)",
+      "author": "Federica Diliberto federyka",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:Healthy_Breakfast_(Unsplash).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un bol de flocons d’avoine, version sucrée.",
+      "files": [
+        "images/recipes/porridge-sale-1200.webp",
+        "images/recipes/porridge-sale-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "mug-cake-banane",
+      "file": "images/recipes/mug-cake-banane-1200.webp",
+      "title": "Banana bread slices",
+      "author": "Shisma",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Banana_bread_slices.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un cake à la banane.",
+      "files": [
+        "images/recipes/mug-cake-banane-1200.webp",
+        "images/recipes/mug-cake-banane-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "salade-fraise-tomate",
+      "file": "images/recipes/salade-fraise-tomate-1200.webp",
+      "title": "A Plate of Caprese",
+      "author": "Peachyeung316",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:A_Plate_of_Caprese.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’une salade tomate-mozzarella, sans fraise.",
+      "files": [
+        "images/recipes/salade-fraise-tomate-1200.webp",
+        "images/recipes/salade-fraise-tomate-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "houmous-betterave",
+      "file": "images/recipes/houmous-betterave-1200.webp",
+      "title": "Beetiful Spinach Fusion Hummas",
+      "author": "Eloquent Insan",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Beetiful_Spinach_Fusion_Hummas.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo de houmous de betterave et d’épinards.",
+      "files": [
+        "images/recipes/houmous-betterave-1200.webp",
+        "images/recipes/houmous-betterave-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "ecrase-petits-pois",
+      "file": "images/recipes/ecrase-petits-pois-1200.webp",
+      "title": "Mushy peas at The Plough in Lower Beeding, West Sussex, England",
+      "author": "Acabashi",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Mushy_peas_at_The_Plough_in_Lower_Beeding,_West_Sussex,_England.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo de petits pois écrasés, sans le pain.",
+      "files": [
+        "images/recipes/ecrase-petits-pois-1200.webp",
+        "images/recipes/ecrase-petits-pois-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "oeufs-cocotte",
+      "file": "images/recipes/oeufs-cocotte-1200.webp",
+      "title": "Oeufs cocotte provencale",
+      "author": "Charlie1",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Oeufs_cocotte_provencale.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/oeufs-cocotte-1200.webp",
+        "images/recipes/oeufs-cocotte-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "tarte-fine-tomate",
+      "file": "images/recipes/tarte-fine-tomate-1200.webp",
+      "title": "Préparation d'une tarte à la tomate (06) - sortie du four",
+      "author": "Benoît Prieur",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:Pr%C3%A9paration_d%27une_tarte_%C3%A0_la_tomate_(06)_-_sortie_du_four.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/tarte-fine-tomate-1200.webp",
+        "images/recipes/tarte-fine-tomate-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "parmentier-poisson",
+      "file": "images/recipes/parmentier-poisson-1200.webp",
+      "title": "Fish pie",
+      "author": "Shuvaev",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Fish_pie.JPG",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’une tourte au poisson.",
+      "files": [
+        "images/recipes/parmentier-poisson-1200.webp",
+        "images/recipes/parmentier-poisson-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "clafoutis-courgette",
+      "file": "images/recipes/clafoutis-courgette-1200.webp",
+      "title": "Clafoutis de courgettes",
+      "author": "muriel amaury",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Clafoutis_de_courgettes.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/clafoutis-courgette-1200.webp",
+        "images/recipes/clafoutis-courgette-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "soupe-oignon",
+      "file": "images/recipes/soupe-oignon-1200.webp",
+      "title": "Soupe à l'oignon 2",
+      "author": "lazy fri13th",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Soupe_%C3%A0_l%27oignon_2.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/soupe-oignon-1200.webp",
+        "images/recipes/soupe-oignon-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "veloute-carotte-orange",
+      "file": "images/recipes/veloute-carotte-orange-1200.webp",
+      "title": "Carrot soup",
+      "author": "jules / stone soup",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Carrot_soup.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un velouté de carottes, sans orange.",
+      "files": [
+        "images/recipes/veloute-carotte-orange-1200.webp",
+        "images/recipes/veloute-carotte-orange-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "ratatouille-poele",
+      "file": "images/recipes/ratatouille-poele-1200.webp",
+      "title": "20170329 ratatouille-fin-cuisson",
+      "author": "André Loconte",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:20170329_ratatouille-fin-cuisson.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/ratatouille-poele-1200.webp",
+        "images/recipes/ratatouille-poele-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "grilled-cheese-pomme",
+      "file": "images/recipes/grilled-cheese-pomme-1200.webp",
+      "title": "Grilled Cheese (44069260234)",
+      "author": "jeffreyw",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Grilled_Cheese_(44069260234).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un grilled cheese classique, sans pomme.",
+      "files": [
+        "images/recipes/grilled-cheese-pomme-1200.webp",
+        "images/recipes/grilled-cheese-pomme-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "poulet-moutarde-miel",
+      "file": "images/recipes/poulet-moutarde-miel-1200.webp",
+      "title": "Chicken dinner",
+      "author": "Author has given permission for Mark Miller to release this image under a Creative Commons license.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Chicken_dinner.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo de poulet rôti aux pommes de terre, sans sauce moutarde-miel.",
+      "files": [
+        "images/recipes/poulet-moutarde-miel-1200.webp",
+        "images/recipes/poulet-moutarde-miel-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "crumble-poire-chocolat",
+      "file": "images/recipes/crumble-poire-chocolat-1200.webp",
+      "title": "Blackberry Pear Crumble (4747800717)",
+      "author": "Neil Conway from Oakland, USA",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Blackberry_Pear_Crumble_(4747800717).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un crumble poire et mûres, sans chocolat.",
+      "files": [
+        "images/recipes/crumble-poire-chocolat-1200.webp",
+        "images/recipes/crumble-poire-chocolat-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "wrap-tenders",
+      "file": "images/recipes/wrap-tenders-1200.webp",
+      "title": "Chicken wrap 2",
+      "author": "HutheMeow",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Chicken_wrap_2.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo d’un wrap au poulet.",
+      "files": [
+        "images/recipes/wrap-tenders-1200.webp",
+        "images/recipes/wrap-tenders-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "poke-saumon",
+      "file": "images/recipes/poke-saumon-1200.webp",
+      "title": "Philadelphia Poke Bowl - Happy Maki 2026-09-08",
+      "author": "Andy Li",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:Philadelphia_Poke_Bowl_-_Happy_Maki_2026-09-08.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": false,
+      "approxNote": "",
+      "files": [
+        "images/recipes/poke-saumon-1200.webp",
+        "images/recipes/poke-saumon-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "choufleur-roti",
+      "file": "images/recipes/choufleur-roti-1200.webp",
+      "title": "A cauliflower over a dining table",
+      "author": "Ahammed Saad",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:A_cauliflower_over_a_dining_table.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo de l’ingrédient principal : un chou-fleur entier.",
+      "files": [
+        "images/recipes/choufleur-roti-1200.webp",
+        "images/recipes/choufleur-roti-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "choufleur-buffalo",
+      "file": "images/recipes/choufleur-buffalo-1200.webp",
+      "title": "120261025 150628 cauliflower",
+      "author": "Roy Zuo",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:120261025_150628_cauliflower.jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo de l’ingrédient principal : des bouquets de chou-fleur.",
+      "files": [
+        "images/recipes/choufleur-buffalo-1200.webp",
+        "images/recipes/choufleur-buffalo-600.webp"
+      ]
+    },
+    {
+      "type": "recipe",
+      "id": "wok-brocoli-orange",
+      "file": "images/recipes/wok-brocoli-orange-1200.webp",
+      "title": "Roasted veggies (15615524401)",
+      "author": "Karen and Brad Emerson",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Roasted_veggies_(15615524401).jpg",
+      "changes": "Image redimensionnée et recadrée.",
+      "approx": true,
+      "approxNote": "Photo de brocoli et légumes rôtis, sans sauce à l’orange.",
+      "files": [
+        "images/recipes/wok-brocoli-orange-1200.webp",
+        "images/recipes/wok-brocoli-orange-600.webp"
+      ]
+    }
+  ]
 }
