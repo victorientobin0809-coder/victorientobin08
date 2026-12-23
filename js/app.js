@@ -1,4 +1,4 @@
-/* Rest'eco — Application (stockage, navigation, affichage) */
+/* Rest'eco : application (stockage, navigation, affichage) */
 (function () {
   'use strict';
 
@@ -8,6 +8,8 @@
   var G = window.RestecoGame;
   var S = window.RestecoShare;
   var D = window.RestecoDemo;
+  var IC = window.RestecoIcons;
+  var PH = window.RestecoPhotos || { recipes: {}, ingredients: {}, credits: [] };
 
   /* =========================================================
      1. STOCKAGE (localStorage, avec version et gestion d'erreur)
@@ -28,7 +30,7 @@
       history: [],      // [{ id, date }] recettes consultées (20 max)
       shopping: [],     // [{ id, checked, recipes }]
       settings: { fastFoodPrice: 12, demoMode: false },
-      // --- version 2 : gamification ---
+      // version 2 : gamification
       xp: 0,
       cookLog: [],      // [{ id, date, persons, fromFridge, xp, xpEligible }]
       ratings: {},      // { recetteId: { stars, again, date } }
@@ -44,7 +46,7 @@
     var v = Number(data.version) || 0;
     if (v < 1) { data = Object.assign(defaults(), data); data.cooked = []; data.version = 1; }
     if (data.version < 2) {
-      // v1 -> v2 : le simple tableau « cooked » devient un journal avec l'XP recalculée
+      // v1 vers v2 : le simple tableau « cooked » devient un journal avec l'XP recalculée
       var log = [], perDay = {}, xp = 0;
       (Array.isArray(data.cooked) ? data.cooked : []).forEach(function (c) {
         var r = REC.byId[c.id];
@@ -105,7 +107,7 @@
     } catch (e) {
       if (!storageWarned) {
         storageWarned = true;
-        toast('Impossible de sauvegarder sur cet appareil : tes données ne seront pas gardées.');
+        toast('Sauvegarde impossible sur cet appareil. Tes données seront perdues à la fermeture.');
       }
     }
   }
@@ -120,11 +122,13 @@
     cat: 'legumes',
     sheetId: null,
     sheetPersons: 2,
+    sheetTab: 'ing',
     stepsDone: {},
     cookIndex: 0,
     lastFocus: [],
     favTab: 'favoris',
-    bilanTab: 'resume'
+    bilanTab: 'resume',
+    settingsPage: 'main'
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -135,7 +139,8 @@
     });
   }
   function plural(n, one, many) { return n + ' ' + (n > 1 ? (many || one + 's') : one); }
-  function euros(x) { return (Math.round(x * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €'; }
+  function euros(x) { return (Math.round(x * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 }) + '\u00a0€'; }
+  function lcfirst(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
   function todayKey(d) {
     d = d ? new Date(d) : new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -145,13 +150,49 @@
   }
   function universe(id) { return REC.universes.filter(function (u) { return u.id === id; })[0]; }
   function ingName(id) { return ING.byId[id] ? ING.byId[id].name : id; }
-  function ingEmoji(id) { return ING.byId[id] ? ING.byId[id].e : '•'; }
   function reducedMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
   function fridgeSet() { return new Set(state.fridge); }
   function basicsSet() { return new Set(state.basicsEnabled ? state.basics : []); }
 
-  /* ---------- Toasts ---------- */
+  /* ---------- Icônes (Lucide, voir js/icons.js) ---------- */
+  function ic(name, cls) { return IC.svg(name, cls); }
+
+  /* ---------- Photos (images/ et js/photos.js) ---------- */
+  function recipePhoto(r, cls, eager) {
+    var p = PH.recipes[r.id];
+    var inner = p ?
+      '<img src="images/recipes/' + r.id + '-600.webp" srcset="images/recipes/' + r.id + '-600.webp 600w, images/recipes/' + r.id + '-1200.webp 1200w" ' +
+      'sizes="(min-width: 960px) 600px, 100vw" width="1200" height="900" alt="" decoding="async"' + (eager ? '' : ' loading="lazy"') + '>' : '';
+    // Le nom de la recette reste visible si la photo manque ou ne charge pas
+    var mini = cls === 'ph-small' || cls === 'ph-square';
+    var fallback = mini ? '<span class="ph-letter">' + esc(r.name.charAt(0)) + '</span>' :
+      '<span class="ph-kicker">' + esc(r.origin) + '</span><span class="ph-name">' + esc(r.name) + '</span>';
+    return '<div class="ph ' + (cls || '') + (p ? ' is-loading' : ' is-fallback') + '">' + inner +
+      '<span class="ph-fallback" aria-hidden="true">' + fallback + '</span></div>';
+  }
+  function ingThumb(id) {
+    var i = ING.byId[id];
+    if (PH.ingredients[id]) {
+      return '<span class="thumb is-loading"><img src="images/ingredients/' + id + '.webp" width="240" height="240" alt="" loading="lazy" decoding="async">' +
+        '<span class="thumb-icon">' + ic(i.icon) + '</span></span>';
+    }
+    return '<span class="thumb is-fallback"><span class="thumb-icon">' + ic(i.icon) + '</span></span>';
+  }
+  // Fin du chargement d'une image : retire le squelette ou affiche le repli
+  document.addEventListener('load', function (e) {
+    var img = e.target;
+    if (img.tagName === 'IMG' && img.parentNode && img.parentNode.classList) img.parentNode.classList.remove('is-loading');
+  }, true);
+  document.addEventListener('error', function (e) {
+    var img = e.target;
+    if (img.tagName !== 'IMG' || !img.parentNode || !img.parentNode.classList) return;
+    img.parentNode.classList.remove('is-loading');
+    img.parentNode.classList.add('is-fallback');
+    img.remove();
+  }, true);
+
+  /* ---------- Notifications ---------- */
   function toast(msg, kind) {
     var box = $('#toasts');
     if (!box) return;
@@ -162,8 +203,8 @@
     box.appendChild(el);
     setTimeout(function () {
       el.classList.add('out');
-      setTimeout(function () { el.remove(); }, 320);
-    }, 2600);
+      setTimeout(function () { el.remove(); }, 200);
+    }, 2800);
   }
 
   /* ---------- Fenêtres (overlays) ---------- */
@@ -188,7 +229,7 @@
   }
 
   /**
-   * Fenêtre générique : html du contenu + gestionnaires appelés par data-modal="nom".
+   * Fenêtre générique : html du contenu et gestionnaires appelés par data-modal="nom".
    * Le gestionnaire « close » (ou un clic sur le fond) ferme la fenêtre.
    */
   function openModal(html, handlers, cls) {
@@ -225,24 +266,24 @@
       '<p>' + esc(opts.text) + '</p>' +
       '<div class="btn-row">' +
       '<button type="button" class="btn ' + (opts.danger ? 'btn-danger' : 'btn-primary') + '" data-modal="ok">' + esc(opts.ok || 'Confirmer') + '</button>' +
-      '<button type="button" class="btn btn-ghost" data-modal="cancel" data-autofocus>' + esc(opts.cancel || 'Annuler') + '</button>' +
-      '</div>', { ok: function () { closeModal(); opts.onOk(); } });
+      '<button type="button" class="btn btn-secondary" data-modal="cancel" data-autofocus>' + esc(opts.cancel || 'Annuler') + '</button>' +
+      '</div>', { ok: function () { closeModal(); opts.onOk(); } }, 'modal-small');
   }
 
-  /* ---------- Confettis (CSS) ---------- */
+  /* ---------- Confettis (CSS, désactivés si mouvement réduit) ---------- */
   function confetti() {
     if (reducedMotion()) return;
     var box = $('#confetti');
-    var colors = ['#C2603E', '#8A9A6B', '#D9A03F', '#F3E6D3', '#A84E2F', '#5E6B45'];
+    var colors = ['#A84E2F', '#C2603E', '#D9A03F', '#EADAC2', '#6B5A4E'];
     var html = '';
-    for (var i = 0; i < 44; i++) {
+    for (var i = 0; i < 36; i++) {
       html += '<span style="left:' + Math.round(Math.random() * 100) + '%;background:' + colors[i % colors.length] +
-        ';animation-delay:' + (Math.random() * .5).toFixed(2) + 's;animation-duration:' + (1.6 + Math.random() * 1.2).toFixed(2) + 's;' +
+        ';animation-delay:' + (Math.random() * .4).toFixed(2) + 's;animation-duration:' + (1.6 + Math.random() * 1).toFixed(2) + 's;' +
         'transform:rotate(' + Math.round(Math.random() * 360) + 'deg)"></span>';
     }
     box.innerHTML = html;
     clearTimeout(confetti._t);
-    confetti._t = setTimeout(function () { box.innerHTML = ''; }, 3200);
+    confetti._t = setTimeout(function () { box.innerHTML = ''; }, 3000);
   }
 
   /* =========================================================
@@ -273,9 +314,9 @@
   function renderHeader() {
     var lv = G.levelFor(state.xp);
     $('#header-level').innerHTML = '<button type="button" class="level-mini" data-action="goto" data-tab="bilan" ' +
-      'aria-label="Niveau ' + (lv.index + 1) + ', ' + esc(lv.name) + ', ' + lv.xp + ' XP. Voir mon bilan">' +
-      '<span class="level-mini-e" aria-hidden="true">' + lv.e + '</span>' +
-      '<span class="level-mini-txt" aria-hidden="true"><b>' + esc(lv.name) + '</b><span class="xpbar"><span style="width:' + Math.round(lv.progress * 100) + '%"></span></span></span>' +
+      'aria-label="Niveau ' + (lv.index + 1) + ', ' + esc(lv.name) + ', ' + lv.xp + '\u00a0XP. Ouvrir mon bilan">' +
+      '<span class="level-mini-n" aria-hidden="true">' + (lv.index + 1) + '</span>' +
+      '<span class="level-mini-txt" aria-hidden="true"><b>' + esc(lv.name) + '</b><span class="bar bar-s"><span style="width:' + Math.round(lv.progress * 100) + '%"></span></span></span>' +
       '</button>';
   }
 
@@ -292,8 +333,12 @@
     if (n > 0) {
       if (!badge) { badge = document.createElement('span'); badge.className = 'tab-badge'; favTab.appendChild(badge); }
       badge.textContent = n;
-      badge.setAttribute('aria-label', n + ' article(s) dans la liste de courses');
+      badge.setAttribute('aria-label', plural(n, 'article') + ' dans la liste de courses');
     } else if (badge) badge.remove();
+  }
+
+  function viewHead(id, title, sub) {
+    return '<div class="view-head"><h1 id="' + id + '">' + esc(title) + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>';
   }
 
   /* =========================================================
@@ -305,44 +350,41 @@
     var nbRecipes = count ? M.match(REC.list, fridgeSet(), basicsSet(), state.filters).length : 0;
 
     view.innerHTML =
-      '<div class="view-head"><h1 id="title-frigo">Mon frigo</h1>' +
-      '<p>Dis-moi ce qu\'il te reste, je m\'occupe du reste.</p></div>' +
-      '<div class="frigo-layout"><div>' +
+      viewHead('title-frigo', 'Mon frigo', 'Ajoute ce qu’il te reste. Les recettes possibles s’affichent dans l’onglet Recettes.') +
+      '<div class="frigo-layout"><div class="frigo-main">' +
       // Recherche
-      '<div class="section" style="margin-top:0">' +
+      '<div class="field">' +
       '<label class="field-label" for="ing-search">Ajouter un ingrédient</label>' +
-      '<div class="search-box">' +
-      '<span class="search-icon" aria-hidden="true">🔎</span>' +
+      '<div class="search-box">' + ic('search', 'search-icon') +
       '<input id="ing-search" class="input" type="text" autocomplete="off" spellcheck="false" ' +
-      'placeholder="Ex. : courgette, spaghetti, crème fraîche…" role="combobox" aria-autocomplete="list" ' +
+      'placeholder="Courgette, spaghetti, crème fraîche" role="combobox" aria-autocomplete="list" ' +
       'aria-expanded="false" aria-controls="ing-suggestions">' +
-      '<ul id="ing-suggestions" class="suggestions" role="listbox" aria-label="Suggestions d\'ingrédients" hidden></ul>' +
+      '<ul id="ing-suggestions" class="suggestions" role="listbox" aria-label="Suggestions d’ingrédients" hidden></ul>' +
       '</div></div>' +
       // Contenu du frigo
-      '<div class="section"><div class="fridge-box">' +
-      '<div class="fridge-head"><h2>Dans mon frigo <span class="count-pill">' + count + '</span></h2>' +
-      (count ? '<button type="button" class="btn btn-ghost btn-small" data-action="clear-fridge">🧽 Vider le frigo</button>' : '') +
+      '<section class="card fridge-box" aria-labelledby="fridge-title">' +
+      '<div class="card-head"><h2 id="fridge-title">Dans mon frigo <span class="count">' + count + '</span></h2>' +
+      (count ? '<button type="button" class="btn btn-text" data-action="clear-fridge">Vider</button>' : '') +
       '</div>' +
       (count ? '<div class="chips" id="fridge-chips">' + state.fridge.map(function (id) {
-        return '<span class="chip" data-chip="' + id + '"><span aria-hidden="true">' + ingEmoji(id) + '</span>' + esc(ingName(id)) +
-          '<button type="button" class="chip-x" data-action="remove-ing" data-id="' + id + '" aria-label="Retirer ' + esc(ingName(id)) + '">✕</button></span>';
+        return '<span class="chip" data-chip="' + id + '">' + esc(ingName(id)) +
+          '<button type="button" class="chip-x" data-action="remove-ing" data-id="' + id + '" aria-label="Retirer ' + esc(ingName(id)) + '">' + ic('x') + '</button></span>';
       }).join('') + '</div>'
-        : '<p class="muted" style="margin:0">Ton frigo est vide pour l\'instant 🥲<br>Cherche un ingrédient ou pioche dans les catégories ci-dessous.</p>') +
-      '</div>' +
+        : '<p class="muted">Ton frigo est vide. Cherche un ingrédient ou choisis-le dans les catégories.</p>') +
+      '</section>' +
       (count ? '<div class="cta-sticky"><button type="button" class="btn btn-primary btn-block" data-action="goto" data-tab="recettes">' +
-        '🍳 Voir mes recettes' + (nbRecipes ? ' (' + nbRecipes + ')' : '') + '</button></div>' : '') +
-      '</div>' +
+        (nbRecipes ? 'Voir les ' + plural(nbRecipes, 'recette') : 'Voir les recettes') + ic('arrow-right') + '</button></div>' : '') +
       // Basiques
       renderBasicsSection() +
-      '</div><div>' +
+      '</div><div class="frigo-side">' +
       // Ajout rapide par catégorie
-      '<div class="section"><h2>Ajout rapide</h2>' +
-      '<div class="cat-tabs" role="group" aria-label="Catégories d\'ingrédients">' +
+      '<section class="section-block" aria-labelledby="quick-title"><h2 id="quick-title">Ajout rapide</h2>' +
+      '<div class="cat-tabs" role="group" aria-label="Catégories d’ingrédients">' +
       ING.categories.map(function (c) {
         return '<button type="button" class="cat-tab" data-action="cat" data-cat="' + c.id + '" aria-pressed="' + (ui.cat === c.id) + '">' +
-          '<span aria-hidden="true">' + c.e + '</span> ' + esc(c.name) + '</button>';
+          ic(c.icon) + '<span>' + esc(c.name) + '</span></button>';
       }).join('') + '</div>' +
-      '<div class="ing-grid" id="ing-grid">' + renderIngGrid() + '</div></div>' +
+      '<div class="ing-grid" id="ing-grid">' + renderIngGrid() + '</div></section>' +
       '</div></div>';
 
     bindAutocomplete($('#ing-search'), $('#ing-suggestions'), function (id) { addIngredient(id, true); }, fridgeSet);
@@ -354,35 +396,35 @@
     return ING.list.filter(function (i) { return i.cat === ui.cat; }).map(function (i) {
       var on = f.has(i.id);
       return '<button type="button" class="ing-btn" data-action="toggle-ing" data-id="' + i.id + '" aria-pressed="' + on + '">' +
-        '<span class="ing-emoji" aria-hidden="true">' + i.e + '</span>' + esc(i.name) + '</button>';
+        ingThumb(i.id) + '<span class="ing-btn-name">' + esc(i.name) + '</span>' +
+        '<span class="ing-btn-check" aria-hidden="true">' + ic('check') + '</span></button>';
     }).join('');
   }
 
   function renderBasicsSection(px) {
     px = px || '';
-    return '<div class="section"><div class="card">' +
-      '<div class="toggle-row"><div><h2 style="margin:0;font-size:1.1rem" id="' + px + 'basics-title">Basiques toujours dispo</h2>' +
-      '<p class="muted small" style="margin:0">Jamais comptés comme manquants.</p></div>' +
+    return '<section class="card basics" aria-labelledby="' + px + 'basics-title">' +
+      '<div class="toggle-row"><div><h2 id="' + px + 'basics-title">Basiques toujours disponibles</h2>' +
+      '<p class="muted small">Ces produits ne sont jamais comptés comme manquants.</p></div>' +
       '<label class="switch"><input type="checkbox" data-action="toggle-basics" aria-labelledby="' + px + 'basics-title" ' + (state.basicsEnabled ? 'checked' : '') + '><span class="slider"></span></label></div>' +
       (state.basicsEnabled ?
-        '<div class="chips" style="margin-top:10px">' + state.basics.map(function (id) {
-          return '<span class="chip chip-basic"><span aria-hidden="true">' + ingEmoji(id) + '</span>' + esc(ingName(id)) +
-            '<button type="button" class="chip-x" data-action="remove-basic" data-id="' + id + '" aria-label="Retirer ' + esc(ingName(id)) + ' des basiques">✕</button></span>';
+        '<div class="chips">' + state.basics.map(function (id) {
+          return '<span class="chip chip-quiet">' + esc(ingName(id)) +
+            '<button type="button" class="chip-x" data-action="remove-basic" data-id="' + id + '" aria-label="Retirer ' + esc(ingName(id)) + ' des basiques">' + ic('x') + '</button></span>';
         }).join('') + '</div>' +
-        '<div class="search-box" style="margin-top:12px">' +
-        '<label class="sr-only" for="' + px + 'basic-search">Ajouter un basique</label>' +
-        '<span class="search-icon" aria-hidden="true">➕</span>' +
-        '<input id="' + px + 'basic-search" class="input" type="text" autocomplete="off" placeholder="Ajouter un basique (ex. : ail, moutarde)" ' +
+        '<div class="search-box search-small">' +
+        '<label class="sr-only" for="' + px + 'basic-search">Ajouter un basique</label>' + ic('plus', 'search-icon') +
+        '<input id="' + px + 'basic-search" class="input" type="text" autocomplete="off" placeholder="Ajouter un basique\u00a0: ail, moutarde" ' +
         'role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + px + 'basic-suggestions">' +
         '<ul id="' + px + 'basic-suggestions" class="suggestions" role="listbox" aria-label="Suggestions de basiques" hidden></ul></div>'
         : '') +
-      '</div></div>';
+      '</section>';
   }
 
   function addIngredient(id, fromSearch) {
     if (!ING.byId[id]) return;
     if (state.fridge.indexOf(id) !== -1) {
-      toast(ingName(id) + ' est déjà dans ton frigo 👍');
+      toast(ingName(id) + ' est déjà dans ton frigo.');
       return;
     }
     state.fridge.push(id);
@@ -403,7 +445,7 @@
     announce(ingName(id) + ' retiré du frigo');
   }
 
-  // Message lu par les lecteurs d'écran sans toast visible
+  // Message lu par les lecteurs d'écran, sans notification visible
   function announce(msg) {
     var live = $('#sr-live');
     if (!live) {
@@ -431,14 +473,14 @@
       results = M.search(q, 8);
       var owned = ownedFn ? ownedFn() : new Set();
       if (!results.length) {
-        list.innerHTML = '<li class="sugg-empty" role="option" aria-disabled="true">Aucun ingrédient trouvé pour « ' + esc(q) + ' » 🤔</li>';
+        list.innerHTML = '<li class="sugg-empty" role="option" aria-disabled="true">Aucun ingrédient ne correspond à «\u00a0' + esc(q) + '\u00a0».</li>';
       } else {
         list.innerHTML = results.map(function (r, i) {
           return '<li role="option" id="' + list.id + '-' + i + '" data-index="' + i + '" aria-selected="' + (i === active) + '">' +
-            '<span class="sugg-emoji" aria-hidden="true">' + r.ingredient.e + '</span>' +
-            '<span><strong>' + esc(r.ingredient.name) + '</strong>' +
-            (r.via ? '<br><span class="sugg-via">(' + esc(r.via) + ')</span>' : '') + '</span>' +
-            (owned.has(r.ingredient.id) ? '<span class="sugg-owned">✓ déjà là</span>' : '') + '</li>';
+            ingThumb(r.ingredient.id) +
+            '<span class="sugg-main"><span class="sugg-name">' + esc(r.ingredient.name) + '</span>' +
+            (r.via ? '<span class="sugg-via">' + esc(r.via) + '</span>' : '') + '</span>' +
+            (owned.has(r.ingredient.id) ? '<span class="sugg-owned">Déjà ajouté</span>' : '') + '</li>';
         }).join('');
       }
       list.hidden = false;
@@ -462,7 +504,7 @@
         if (!input.value.trim()) return;
         if (active >= 0) pick(active);
         else if (results.length) pick(0);
-        else toast('Je ne connais pas encore cet ingrédient 😕');
+        else toast('Cet ingrédient n’est pas encore dans la liste.');
       } else if (e.key === 'Escape') { if (!list.hidden) { e.stopPropagation(); close(); } }
     });
     list.addEventListener('mousedown', function (e) { e.preventDefault(); });
@@ -477,40 +519,31 @@
      5. RECETTES (liste)
      ========================================================= */
   function originalityDots(n) {
-    return '<span class="orig-dots" aria-label="Originalité ' + n + ' sur 5" title="Originalité ' + n + '/5">' +
-      '●'.repeat(n) + '<span style="opacity:.25">' + '●'.repeat(5 - n) + '</span></span>';
+    var html = '';
+    for (var i = 1; i <= 5; i++) html += '<i' + (i <= n ? ' class="on"' : '') + '></i>';
+    return '<span class="dots" role="img" aria-label="Originalité ' + n + ' sur 5">' + html + '</span>';
   }
 
-  function visual(recipe, cls) {
-    var u = universe(recipe.universe);
-    return '<div class="visual ' + (cls || '') + '" style="--c1:' + u.color + ';--c2:' + u.color2 + '">' +
-      '<span class="visual-flag">' + recipe.flag + ' ' + esc(recipe.origin) + '</span>' +
-      '<span class="visual-emoji" aria-hidden="true">' + recipe.emoji + '</span></div>';
-  }
-
-  function matchLabel(a) {
+  function missingText(a) {
     var n = a.missingMain.length;
-    if (n === 0) return { cls: 'full', text: 'Tu as tout !' };
-    return { cls: 'miss', text: 'Il te manque ' + plural(n, 'ingrédient') };
+    if (n === 0) return { full: true, text: 'Tout est dans ton frigo' };
+    return { full: false, text: 'Il manque\u00a0: ' + a.missingMain.map(function (id) { return lcfirst(ingName(id)); }).join(', ') };
   }
 
   function recipeCard(item) {
     var r = item.recipe, a = item.analysis;
-    var badge = a ? matchLabel(a) : null;
+    var miss = a ? missingText(a) : null;
     return '<article class="recipe-card">' +
-      '<div style="position:relative">' + visual(r) +
-      (badge ? '<span class="match-badge ' + badge.cls + '">' + (badge.cls === 'full' ? '✓ ' : '') + badge.text + '</span>' : '') +
-      '</div>' +
-      favToggle(r.id) +
-      '<div class="recipe-body">' +
+      '<div class="recipe-card-media">' + recipePhoto(r) + favToggle(r.id) + '</div>' +
+      '<div class="recipe-card-body">' +
       '<h3>' + esc(r.name) + '</h3>' +
-      '<p class="recipe-tagline">' + esc(r.tagline) + '</p>' +
-      '<div class="meta"><span>⏱ ' + r.totalTime + ' min</span><span>👩‍🍳 ' + REC.difficulties[r.difficulty] + '</span>' +
-      '<span>' + originalityDots(r.originality) + '</span><span>💶 ' + euros(r.costPerPortion) + '/pers.</span></div>' +
+      '<p class="meta">' + r.totalTime + '\u00a0min<span class="sep" aria-hidden="true">·</span>' + REC.difficulties[r.difficulty] +
+      '<span class="sep" aria-hidden="true">·</span>' + euros(r.costPerPortion) + ' par pers.</p>' +
+      (miss ? '<p class="miss' + (miss.full ? ' full' : '') + '">' + (miss.full ? ic('check') : '') + esc(miss.text) + '</p>' : '') +
       cardExtra(r) +
       '</div>' +
       '<button type="button" class="card-link" data-action="open-recipe" data-id="' + r.id + '" aria-label="Voir la recette ' + esc(r.name) +
-      (badge ? ' — ' + badge.text : '') + '"></button>' +
+      (miss ? '. ' + esc(miss.text) : '') + '"></button>' +
       '</article>';
   }
 
@@ -518,69 +551,72 @@
   function favToggle(id) {
     var r = REC.byId[id], on = isFav(id);
     return '<button type="button" class="fav-toggle" data-action="fav" data-id="' + id + '" aria-pressed="' + on + '" ' +
-      'aria-label="' + (on ? 'Retirer ' + esc(r.name) + ' des favoris' : 'Ajouter ' + esc(r.name) + ' aux favoris') + '">' + (on ? '❤️' : '🤍') + '</button>';
+      'aria-label="' + (on ? 'Retirer ' + esc(r.name) + ' des favoris' : 'Ajouter ' + esc(r.name) + ' aux favoris') + '">' + ic('heart') + '</button>';
   }
   function demoOn() { return !!state.settings.demoMode; }
-  function demoLabel() { return '<span class="demo-label">🎭 ' + D.LABEL + '</span>'; }
+  function demoLabel() { return '<span class="demo-label">' + D.LABEL + '</span>'; }
   function demoRecipeLine(r) {
     var d = D.recipeStats(r.id);
-    return '<div class="demo-line"><span>⭐ ' + d.rating.toFixed(1).replace('.', ',') + '/5 · ' + d.cooks + ' personnes l\'ont cuisinée</span>' + demoLabel() + '</div>';
+    return '<p class="demo-line">' + ic('star', 'filled') + d.rating.toFixed(1).replace('.', ',') + ' sur 5 · ' + d.cooks + '\u00a0personnes l’ont cuisinée ' + demoLabel() + '</p>';
   }
   function cardExtra(r) { return demoOn() ? demoRecipeLine(r) : ''; }
 
   function renderRecettes() {
     var view = $('#view-recettes');
-    view.innerHTML = '<div class="view-head"><h1 id="title-recettes">Recettes</h1>' +
-      '<p id="recipes-sub"></p></div>' +
+    view.innerHTML = viewHead('title-recettes', 'Recettes', '<span id="recipes-sub"></span>') +
       renderRecipesToolbar() +
       '<div id="recipes-results"></div>';
     renderResults();
+  }
+
+  function emptyState(icon, title, text, button) {
+    return '<div class="empty"><span class="empty-icon">' + ic(icon) + '</span><h2>' + esc(title) + '</h2>' +
+      (text ? '<p>' + text + '</p>' : '') + (button || '') + '</div>';
   }
 
   function renderResults() {
     var box = $('#recipes-results');
     if (!box) return;
     var fridge = fridgeSet(), basics = basicsSet();
-    $('#recipes-sub').textContent = state.fridge.length ? 'Avec les ' + plural(state.fridge.length, 'ingrédient') + ' de ton frigo.' : 'Remplis ton frigo pour voir ce que tu peux cuisiner.';
+    $('#recipes-sub').textContent = state.fridge.length ? 'Classées selon les ' + plural(state.fridge.length, 'ingrédient') + ' de ton frigo.' : 'Remplis ton frigo pour voir les recettes possibles.';
     updateFilterCount();
 
     if (!state.fridge.length) {
-      box.innerHTML = '<div class="empty"><span class="empty-emoji" aria-hidden="true">🧺</span>' +
-        '<h2>Ton frigo est vide… pour l\'instant !</h2>' +
-        '<p>Ajoute au moins un ou deux ingrédients et je te trouve des idées qui changent.</p>' +
-        '<button type="button" class="btn btn-primary" data-action="goto" data-tab="frigo">Remplir mon frigo</button></div>';
+      box.innerHTML = emptyState('refrigerator', 'Ton frigo est vide',
+        'Ajoute quelques ingrédients pour voir les recettes possibles.',
+        '<button type="button" class="btn btn-primary" data-action="goto" data-tab="frigo">Ajouter des ingrédients</button>');
       return;
     }
 
     var results = M.match(REC.list, fridge, basics, state.filters);
     if (!results.length) {
       var s = M.suggest(REC.list, fridge, basics, state.filters);
-      box.innerHTML = '<div class="empty"><span class="empty-emoji" aria-hidden="true">🫶</span>' +
-        '<h2>Pas encore de recette pile pour toi</h2>' +
-        '<p>Ce n\'est pas grave du tout ! Voici ce qui pourrait débloquer la situation :</p>' +
+      box.innerHTML = '<div class="empty empty-left"><span class="empty-icon">' + ic('search') + '</span>' +
+        '<h2>Aucune recette avec ces ingrédients</h2>' +
+        '<p>Il manque plus de 2 ingrédients principaux à chaque recette. Voici ce qui en débloquerait\u00a0:</p>' +
         '<ul class="suggest-list">' +
         s.relax.map(function (x) {
-          return '<li><span>Assouplis <strong>' + esc(x.label) + '</strong> → ' + plural(x.count, 'recette') + '</span>' +
+          return '<li><span>Assouplir <strong>' + esc(lcfirst(x.label)) + '</strong>\u00a0: ' + plural(x.count, 'recette') + '</span>' +
             '<button type="button" class="btn btn-secondary btn-small" data-action="relax" data-key="' + x.key + '">Assouplir</button></li>';
         }).join('') +
         s.ingredients.map(function (x) {
-          return '<li><span>Ajoute <strong>' + ingEmoji(x.id) + ' ' + esc(ingName(x.id)) + '</strong> → ' + plural(x.count, 'recette') + '</span>' +
-            '<button type="button" class="btn btn-secondary btn-small" data-action="add-suggested" data-id="' + x.id + '">Ajouter</button></li>';
+          return '<li><span>Ajouter <strong>' + esc(lcfirst(ingName(x.id))) + '</strong>\u00a0: ' + plural(x.count, 'recette') + '</span>' +
+            '<button type="button" class="btn btn-secondary btn-small" data-action="add-suggested" data-id="' + x.id + '">Ajouter au frigo</button></li>';
         }).join('') +
-        (!s.relax.length && !s.ingredients.length ? '<li>Ajoute quelques ingrédients de base (œufs, oignon, pâtes, riz…) : ils débloquent beaucoup de recettes.</li>' : '') +
+        (!s.relax.length && !s.ingredients.length ? '<li>Ajoute des produits de base comme des œufs, un oignon, des pâtes ou du riz.</li>' : '') +
         '</ul></div>';
       return;
     }
 
     var full = results.filter(function (x) { return !x.analysis.missingMain.length; }).length;
-    box.innerHTML = '<p class="result-count" role="status">' + plural(results.length, 'recette trouvée', 'recettes trouvées') +
-      (full ? ' · ' + full + ' avec tout sous la main' : '') + '</p>' +
+    box.innerHTML = '<p class="result-count" role="status">' + plural(results.length, 'recette') +
+      (full ? ', dont ' + full + ' sans rien acheter' : '') + '</p>' +
       '<div class="recipe-grid">' + results.map(recipeCard).join('') + '</div>';
   }
 
   /* ---------- Filtres ---------- */
-  var TIME_OPTIONS = [{ v: 15, l: '< 15 min' }, { v: 30, l: '< 30 min' }, { v: 60, l: '< 1 h' }, { v: 'any', l: 'Peu importe' }];
-  var ORIG_LABELS = ['', 'Classique revisité', 'Un brin audacieux', 'Surprenant', 'Osé', 'Totalement inattendu'];
+  var TIME_OPTIONS = [{ v: 15, l: '15\u00a0min max.' }, { v: 30, l: '30\u00a0min max.' }, { v: 60, l: '1\u00a0h max.' }, { v: 'any', l: 'Sans limite' }];
+  var ORIG_LABELS = ['', 'Classique revisité', 'Un peu original', 'Original', 'Très original', 'Inattendu'];
 
   function activeFilterCount() {
     var f = state.filters, n = 0;
@@ -595,46 +631,54 @@
     el.hidden = !n;
   }
 
-  function optBox(type, name, value, label, checked) {
+  function optBox(type, name, value, label, checked, icon) {
     return '<label class="opt"><input type="' + type + '" name="' + name + '" value="' + value + '" data-action="filter" ' + (checked ? 'checked' : '') + '>' +
-      '<span>' + label + '</span></label>';
+      '<span>' + (icon ? ic(icon) : '') + label + '</span></label>';
   }
+
+  function origValueText(n) { return ORIG_LABELS[n] + (n > 1 ? ' et plus' : ', toutes les recettes'); }
 
   function renderRecipesToolbar() {
     var f = state.filters;
-    return '<div class="recipes-toolbar">' + surpriseButton() +
+    return '<div class="recipes-toolbar">' +
       '<button type="button" class="btn btn-secondary" data-action="toggle-filters" aria-expanded="' + !!ui.filtersOpen + '" aria-controls="filters-panel">' +
-      '⚙️ Filtres <span class="count-pill" id="filter-count" hidden></span> <span aria-hidden="true">' + (ui.filtersOpen ? '▲' : '▼') + '</span></button></div>' +
+      ic('sliders-horizontal') + 'Filtres <span class="count" id="filter-count" hidden></span>' + ic(ui.filtersOpen ? 'chevron-up' : 'chevron-down', 'chev') + '</button>' +
+      surpriseButton() + '</div>' +
       '<div id="filters-panel" class="filters card"' + (ui.filtersOpen ? '' : ' hidden') + '>' +
       '<fieldset><legend>Régime</legend><div class="opts">' +
-      REC.diets.map(function (d) { return optBox('checkbox', 'diets', d.id, d.e + ' ' + d.name, f.diets.indexOf(d.id) !== -1); }).join('') +
+      REC.diets.map(function (d) { return optBox('checkbox', 'diets', d.id, d.name, f.diets.indexOf(d.id) !== -1); }).join('') +
       '</div></fieldset>' +
       '<fieldset><legend>Temps total</legend><div class="opts">' +
       TIME_OPTIONS.map(function (t) { return optBox('radio', 'time', t.v, t.l, String(f.time) === String(t.v)); }).join('') +
       '</div></fieldset>' +
-      '<fieldset><legend>Difficulté <span class="muted small">(aucune cochée = toutes)</span></legend><div class="opts">' +
-      [1, 2, 3].map(function (d) { return optBox('checkbox', 'difficulty', d, ['', '🙂 ', '😎 ', '👨‍🍳 '][d] + REC.difficulties[d], f.difficulty.indexOf(d) !== -1); }).join('') +
-      '</div></fieldset>' +
-      '<fieldset><legend><label for="f-orig">Niveau d\'originalité minimum</label></legend>' +
+      '<fieldset><legend>Difficulté</legend><div class="opts">' +
+      [1, 2, 3].map(function (d) { return optBox('checkbox', 'difficulty', d, REC.difficulties[d], f.difficulty.indexOf(d) !== -1); }).join('') +
+      '</div><p class="hint">Sans sélection, toutes les difficultés sont affichées.</p></fieldset>' +
+      '<fieldset><legend><label for="f-orig">Originalité minimum</label></legend>' +
       '<input id="f-orig" class="range" type="range" min="1" max="5" step="1" value="' + f.originality + '" data-action="filter" name="originality" ' +
-      'aria-valuetext="' + f.originality + ' — ' + ORIG_LABELS[f.originality] + '">' +
-      '<div class="range-labels"><span>1 · Classique revisité</span><span>5 · Totalement inattendu</span></div>' +
-      '<p class="range-value" id="orig-value">' + originalityDots(f.originality) + ' ' + ORIG_LABELS[f.originality] + (f.originality > 1 ? ' et plus' : ' (tout afficher)') + '</p></fieldset>' +
+      'aria-valuetext="' + f.originality + ', ' + ORIG_LABELS[f.originality] + '">' +
+      '<div class="range-labels" aria-hidden="true"><span>Classique</span><span>Inattendu</span></div>' +
+      '<p class="range-value" id="orig-value">' + originalityDots(f.originality) + esc(origValueText(f.originality)) + '</p></fieldset>' +
       '<fieldset><legend>Nombre de personnes</legend>' +
-      '<div class="persons-ctrl" role="group" aria-label="Nombre de personnes">' +
-      '<button type="button" class="round-btn" data-action="filter-persons" data-delta="-1" aria-label="Une personne de moins"' + (f.persons <= 1 ? ' disabled' : '') + '>−</button>' +
-      '<output id="f-persons" aria-live="polite">' + plural(f.persons, 'personne') + '</output>' +
-      '<button type="button" class="round-btn" data-action="filter-persons" data-delta="1" aria-label="Une personne de plus"' + (f.persons >= 8 ? ' disabled' : '') + '>+</button>' +
-      '</div><p class="muted small" style="margin:4px 0 0">Les quantités des recettes s\'adaptent automatiquement.</p></fieldset>' +
+      stepper('filter-persons', f.persons, 'f-persons') +
+      '<p class="hint">Les quantités des recettes sont recalculées.</p></fieldset>' +
       '<fieldset><legend>Équipement disponible</legend><div class="opts">' +
-      REC.equipment.map(function (e) { return optBox('checkbox', 'equipment', e.id, e.e + ' ' + e.name, f.equipment.indexOf(e.id) !== -1); }).join('') +
+      REC.equipment.map(function (e) { return optBox('checkbox', 'equipment', e.id, e.name, f.equipment.indexOf(e.id) !== -1, e.icon); }).join('') +
       '</div></fieldset>' +
-      '<button type="button" class="link-btn" data-action="reset-filters">Réinitialiser les filtres</button>' +
+      '<button type="button" class="btn btn-text" data-action="reset-filters">Réinitialiser les filtres</button>' +
+      '</div>';
+  }
+
+  function stepper(action, value, outId) {
+    return '<div class="stepper" role="group" aria-label="Nombre de personnes">' +
+      '<button type="button" class="icon-btn icon-btn-line" data-action="' + action + '" data-delta="-1" aria-label="Une personne de moins"' + (value <= 1 ? ' disabled' : '') + '>' + ic('minus') + '</button>' +
+      '<output' + (outId ? ' id="' + outId + '"' : '') + ' aria-live="polite">' + plural(value, 'personne') + '</output>' +
+      '<button type="button" class="icon-btn icon-btn-line" data-action="' + action + '" data-delta="1" aria-label="Une personne de plus"' + (value >= 8 ? ' disabled' : '') + '>' + ic('plus') + '</button>' +
       '</div>';
   }
 
   function surpriseButton() {
-    return '<button type="button" class="btn btn-surprise" data-action="surprise">🎲 Surprends-moi</button>';
+    return '<button type="button" class="btn btn-secondary" data-action="surprise">' + ic('shuffle') + 'Surprends-moi</button>';
   }
 
   function readFilter(el) {
@@ -647,8 +691,8 @@
       f.time = el.value === 'any' ? 'any' : Number(el.value);
     } else if (name === 'originality') {
       f.originality = Number(el.value);
-      el.setAttribute('aria-valuetext', f.originality + ' — ' + ORIG_LABELS[f.originality]);
-      $('#orig-value').innerHTML = originalityDots(f.originality) + ' ' + ORIG_LABELS[f.originality] + (f.originality > 1 ? ' et plus' : ' (tout afficher)');
+      el.setAttribute('aria-valuetext', f.originality + ', ' + ORIG_LABELS[f.originality]);
+      $('#orig-value').innerHTML = originalityDots(f.originality) + esc(origValueText(f.originality));
     }
     save();
     renderResults();
@@ -663,6 +707,7 @@
     var already = !$('#sheet').hidden;
     ui.sheetId = id;
     ui.sheetPersons = state.filters.persons || 2;
+    ui.sheetTab = 'ing';
     ui.stepsDone = {};
     onRecipeOpened(r);
     renderSheet();
@@ -677,105 +722,113 @@
     save();
   }
 
+  function equipmentText(r) {
+    if (!r.equipment.length) return 'Sans cuisson';
+    return r.equipment.map(function (e) { return REC.equipment.filter(function (x) { return x.id === e; })[0].name; }).join(', ');
+  }
+
   function renderSheet() {
     var r = REC.byId[ui.sheetId];
     if (!r) return;
     var sheet = $('#sheet');
+    var scroll = sheet.scrollTop;
     var a = M.analyze(r, fridgeSet(), basicsSet());
-    var have = new Set(a.have);
     var u = universe(r.universe);
     var p = ui.sheetPersons;
-
-    var ingRows = r.ingredients.map(function (line) {
-      var owned = have.has(line.id);
-      var cls = line.optional ? 'optional' + (owned ? ' owned' : '') : (owned ? 'owned' : 'missing');
-      var stateTxt = line.optional ? (owned ? 'Optionnel · tu l\'as' : 'Optionnel') : (owned ? 'Tu l\'as' : 'Manquant');
-      return '<li class="' + cls + '"><span class="ing-emoji" aria-hidden="true">' + ingEmoji(line.id) + '</span>' +
-        '<span class="ing-name">' + esc(ingName(line.id)) + '<span class="ing-state">' + stateTxt + '</span></span>' +
-        '<span class="ing-qty">' + esc(M.formatQty(line, p)) + '</span></li>';
-    }).join('');
-
-    var steps = r.steps.map(function (s, i) {
-      var done = !!ui.stepsDone[i];
-      return '<li><label class="step-label' + (done ? ' done' : '') + '">' +
-        '<input type="checkbox" data-action="step" data-index="' + i + '" ' + (done ? 'checked' : '') + '>' +
-        '<span class="step-num" aria-hidden="true">' + (i + 1) + '</span>' +
-        '<span class="step-text"><span class="sr-only">Étape ' + (i + 1) + ' : </span>' + esc(s) + '</span></label></li>';
-    }).join('');
-
-    var badge = matchLabel(a);
+    var t = ui.sheetTab;
 
     sheet.innerHTML = '<div class="sheet-inner">' +
+      '<div class="sheet-media">' + recipePhoto(r, 'ph-hero', true) +
       '<div class="sheet-top">' +
-      '<button type="button" class="round-btn" data-action="close-sheet" aria-label="Fermer la recette" data-autofocus>←</button>' +
+      '<button type="button" class="icon-btn icon-btn-float" data-action="close-sheet" aria-label="Fermer la recette" data-autofocus>' + ic('arrow-left') + '</button>' +
       sheetTopRight(r) +
-      '</div>' +
-      visual(r) +
+      '</div></div>' +
       '<div class="sheet-content">' +
+      '<p class="kicker">' + esc(u.name) + ' · ' + esc(r.origin) + '</p>' +
       '<h1 id="sheet-title">' + esc(r.name) + '</h1>' +
-      '<p class="recipe-tagline" style="font-size:1rem">' + esc(r.tagline) + '</p>' +
-      '<div class="tags"><span class="tag">' + u.e + ' ' + esc(u.name) + '</span>' +
+      '<p class="lead">' + esc(r.tagline) + '</p>' +
+      '<ul class="key-info">' +
+      '<li>' + ic('clock') + '<span><b>' + r.totalTime + '\u00a0min</b><small>' + (r.cookTime ? r.prepTime + '\u00a0min de préparation' : 'Sans cuisson') + '</small></span></li>' +
+      '<li>' + ic('users') + '<span><b>' + plural(p, 'personne') + '</b><small>' + euros(r.costPerPortion) + ' par personne</small></span></li>' +
+      '<li>' + ic('chef-hat') + '<span><b>' + REC.difficulties[r.difficulty] + '</b><small>' + esc(equipmentText(r)) + '</small></span></li>' +
+      '</ul>' +
+      '<div class="sheet-tags">' + originalityDots(r.originality) + '<span>' + esc(ORIG_LABELS[r.originality]) + '</span>' +
       r.diets.map(function (d) { var dd = REC.diets.filter(function (x) { return x.id === d; })[0]; return '<span class="tag">' + esc(dd.name) + '</span>'; }).join('') +
       '</div>' +
       sheetExtra(r) +
-      '<div class="facts">' +
-      '<div class="fact"><b>' + r.prepTime + ' min</b><span>Préparation</span></div>' +
-      '<div class="fact"><b>' + (r.cookTime ? r.cookTime + ' min' : '—') + '</b><span>' + (r.cookTime ? 'Cuisson' : 'Sans cuisson') + '</span></div>' +
-      '<div class="fact"><b>' + REC.difficulties[r.difficulty] + '</b><span>Difficulté</span></div>' +
-      '<div class="fact"><b>' + euros(r.costPerPortion) + '</b><span>Par personne</span></div>' +
+      '<div class="tabs" role="tablist" aria-label="Contenu de la recette">' +
+      sheetTabButton('ing', 'Ingrédients', r.ingredients.length) + sheetTabButton('steps', 'Étapes', r.steps.length) + '</div>' +
+      '<div id="sheet-panel" class="tab-panel" role="tabpanel" aria-labelledby="sheet-tab-' + t + '" tabindex="0">' +
+      (t === 'ing' ? sheetIngredients(r, a, p) : sheetSteps(r)) + '</div>' +
+      '<div class="notes">' +
+      '<div class="note">' + ic('recycle') + '<div><h2>Anti-gaspi</h2><p>' + esc(r.why) + '</p></div></div>' +
+      '<div class="note">' + ic('lightbulb') + '<div><h2>Astuce</h2><p>' + esc(r.tip) + '</p></div></div>' +
       '</div>' +
-      '<div class="meta" style="margin-bottom:6px"><span>Originalité ' + originalityDots(r.originality) + '</span>' +
-      '<span>Équipement : ' + (r.equipment.length ? r.equipment.map(function (e) { return REC.equipment.filter(function (x) { return x.id === e; })[0].name.toLowerCase(); }).join(', ') : 'aucun') + '</span></div>' +
-      '<div class="why-box"><span aria-hidden="true">✨</span><div><strong>Pourquoi ça change</strong>' + esc(r.why) + '</div></div>' +
-
-      '<div class="section"><div class="section-title"><h2>Ingrédients</h2>' +
-      '<div class="persons-ctrl" role="group" aria-label="Nombre de personnes">' +
-      '<button type="button" class="round-btn" data-action="persons" data-delta="-1" aria-label="Une personne de moins"' + (p <= 1 ? ' disabled' : '') + '>−</button>' +
-      '<output aria-live="polite">' + plural(p, 'personne') + '</output>' +
-      '<button type="button" class="round-btn" data-action="persons" data-delta="1" aria-label="Une personne de plus"' + (p >= 8 ? ' disabled' : '') + '>+</button>' +
-      '</div></div>' +
-      '<p class="match-badge ' + badge.cls + '" style="position:static;display:inline-block;margin:0 0 8px;' + (badge.cls === 'miss' ? 'border:2px solid var(--terra-ink)' : '') + '">' + badge.text + '</p>' +
-      '<div class="legend" aria-hidden="true"><span><i style="background:var(--sage)"></i>Tu l\'as</span><span><i style="background:var(--red)"></i>Manquant</span><span><i style="background:var(--beige-2)"></i>Optionnel</span></div>' +
-      '<ul class="ing-list">' + ingRows + '</ul>' +
-      (state.basicsEnabled ? '<p class="muted small" style="margin-top:6px">Sel, poivre et tes autres basiques sont considérés comme disponibles.</p>' : '') +
-      '</div>' +
-
-      '<div class="section"><div class="section-title"><h2>Étapes</h2>' +
-      '<button type="button" class="btn btn-sage btn-small" data-action="cook-mode">👩‍🍳 Mode cuisine</button></div>' +
-      '<ol class="steps">' + steps + '</ol></div>' +
-
-      '<div class="why-box tip-box"><span aria-hidden="true">♻️</span><div><strong>Astuce anti-gaspi</strong>' + esc(r.tip) + '</div></div>' +
-
       '<div class="sheet-actions">' + sheetActions(r, a) + '</div>' +
       '</div></div>';
+    sheet.scrollTop = scroll;
+  }
+
+  function sheetTabButton(id, label, n) {
+    var sel = ui.sheetTab === id;
+    return '<button type="button" role="tab" class="tab-btn" id="sheet-tab-' + id + '" aria-selected="' + sel + '" aria-controls="sheet-panel" ' +
+      'tabindex="' + (sel ? 0 : -1) + '" data-action="sheet-tab" data-id="' + id + '">' + label + ' <span class="count">' + n + '</span></button>';
+  }
+
+  function sheetIngredients(r, a, p) {
+    var have = new Set(a.have);
+    var rows = r.ingredients.map(function (line) {
+      var owned = have.has(line.id);
+      var status = line.optional ? (owned ? 'Facultatif, dans ton frigo' : 'Facultatif') : (owned ? 'Dans ton frigo' : 'À acheter');
+      var cls = owned ? 'owned' : (line.optional ? 'optional' : 'missing');
+      return '<li class="' + cls + '">' + ingThumb(line.id) +
+        '<span class="ing-name">' + esc(ingName(line.id)) + '<small>' + status + '</small></span>' +
+        '<span class="ing-qty">' + esc(M.formatQty(line, p)) + '</span></li>';
+    }).join('');
+    var missing = a.missingMain;
+    var inList = missing.length && missing.every(function (id) { return shoppingHas(id); });
+    return '<div class="panel-head">' + stepper('persons', p) + '</div>' +
+      '<ul class="ing-list">' + rows + '</ul>' +
+      (state.basicsEnabled ? '<p class="hint">Le sel, le poivre et tes autres basiques sont considérés comme disponibles.</p>' : '') +
+      (missing.length ?
+        '<button type="button" class="btn btn-secondary btn-block" data-action="add-missing"' + (inList ? ' disabled' : '') + '>' + ic(inList ? 'check' : 'shopping-cart') +
+        (inList ? 'Déjà dans ta liste de courses' : 'Ajouter ' + (missing.length > 1 ? 'les ' + missing.length + ' ingrédients manquants' : 'l’ingrédient manquant') + ' aux courses') + '</button>' :
+        '<p class="ok-line">' + ic('check') + 'Tu as tous les ingrédients principaux.</p>');
+  }
+
+  function sheetSteps(r) {
+    return '<div class="panel-head"><p class="muted small">Coche les étapes au fur et à mesure.</p>' +
+      '<button type="button" class="btn btn-primary btn-small" data-action="cook-mode">' + ic('play') + 'Lancer la cuisson</button></div>' +
+      '<ol class="steps">' + r.steps.map(function (s, i) {
+        var done = !!ui.stepsDone[i];
+        return '<li><label class="step-label' + (done ? ' done' : '') + '">' +
+          '<input type="checkbox" data-action="step" data-index="' + i + '" ' + (done ? 'checked' : '') + '>' +
+          '<span class="step-num" aria-hidden="true">' + (i + 1) + '</span>' +
+          '<span class="step-text"><span class="sr-only">Étape ' + (i + 1) + '\u00a0: </span>' + esc(s) + '</span></label></li>';
+      }).join('') + '</ol>';
   }
 
   function sheetTopRight(r) {
     var on = isFav(r.id);
-    return '<button type="button" class="round-btn" data-action="fav" data-id="' + r.id + '" aria-pressed="' + on + '" aria-label="' +
-      (on ? 'Retirer des favoris' : 'Ajouter aux favoris') + '">' + (on ? '❤️' : '🤍') + '</button>';
+    return '<button type="button" class="icon-btn icon-btn-float fav-float" data-action="fav" data-id="' + r.id + '" aria-pressed="' + on + '" aria-label="' +
+      (on ? 'Retirer des favoris' : 'Ajouter aux favoris') + '">' + ic('heart') + '</button>';
   }
   function sheetExtra(r) { return demoOn() ? demoRecipeLine(r) : ''; }
-  function sheetActions(r, a) {
+  function sheetActions(r) {
     var on = isFav(r.id);
-    var missing = a.missingMain.concat(a.missingOptional);
-    var inList = missing.length && missing.every(function (id) { return shoppingHas(id); });
     return cookedButton(r) +
-      '<button type="button" class="btn btn-secondary btn-block" data-action="fav" data-id="' + r.id + '" aria-pressed="' + on + '">' +
-      (on ? '❤️ Dans tes favoris' : '🤍 Ajouter aux favoris') + '</button>' +
-      (a.missingMain.length ?
-        '<button type="button" class="btn btn-secondary btn-block" data-action="add-missing"' + (inList ? ' disabled' : '') + '>' +
-        (inList ? '✓ Manquants déjà dans ta liste' : '🛒 Ajouter les manquants à ma liste de courses (' + a.missingMain.length + ')') + '</button>' :
-        '<p class="muted small" style="text-align:center;margin:0">🛒 Rien à acheter : tu as tous les ingrédients principaux !</p>') +
-      shareButtons(r);
+      '<div class="btn-row btn-row-fill">' +
+      '<button type="button" class="btn btn-secondary" data-action="fav" data-id="' + r.id + '" aria-pressed="' + on + '">' + ic('heart', on ? 'filled' : '') +
+      (on ? 'Dans tes favoris' : 'Ajouter aux favoris') + '</button>' +
+      shareButtons(r) + '</div>';
   }
   function cookedButton(r) {
     var n = state.cookLog.filter(function (c) { return c.id === r.id; }).length;
-    return '<button type="button" class="btn btn-primary btn-block btn-cooked" data-action="cooked">🍽 J\'ai cuisiné ça !' +
-      (n ? ' <span class="small">(déjà ' + n + ' fois)</span>' : '') + '</button>';
+    return '<button type="button" class="btn btn-primary btn-block btn-cooked" data-action="cooked">' + ic('circle-check') + 'J’ai cuisiné ce plat' +
+      (n ? ' <span class="btn-note">' + (n > 1 ? n + ' fois déjà' : 'déjà 1 fois') + '</span>' : '') + '</button>';
   }
   function shareButtons(r) {
-    return '<button type="button" class="btn btn-ghost btn-block" data-action="challenge" data-id="' + r.id + '">🤝 Défier un ami avec cette recette</button>';
+    return '<button type="button" class="btn btn-secondary" data-action="challenge" data-id="' + r.id + '">' + ic('send') + 'Défier un ami</button>';
   }
 
   function closeSheet() {
@@ -807,9 +860,10 @@
     if (document.visibilityState === 'visible' && !$('#cook').hidden && !wakeLock) requestWakeLock().then(paintWake);
   });
 
+  var WAKE_TEXT = 'L’écran reste allumé pendant la cuisson.';
   function paintWake(ok) {
     var el = $('#cook-wake');
-    if (el) el.textContent = ok ? '💡 L\'écran reste allumé pendant que tu cuisines.' : '';
+    if (el) el.innerHTML = ok ? ic('sun') + WAKE_TEXT : '';
   }
 
   function openCook() {
@@ -826,17 +880,18 @@
     var last = i === n - 1;
     $('#cook').innerHTML =
       '<div class="cook-top">' +
-      '<button type="button" class="round-btn" data-action="close-cook" aria-label="Quitter le mode cuisine" data-autofocus>✕</button>' +
-      '<div class="cook-progress" role="progressbar" aria-label="Progression" aria-valuemin="1" aria-valuemax="' + n + '" aria-valuenow="' + (i + 1) + '"><span style="width:' + ((i + 1) / n * 100) + '%"></span></div>' +
-      '<span style="font-weight:800">' + (i + 1) + '/' + n + '</span></div>' +
+      '<button type="button" class="icon-btn" data-action="close-cook" aria-label="Quitter le mode cuisson" data-autofocus>' + ic('x') + '</button>' +
+      '<div class="bar cook-progress" role="progressbar" aria-label="Progression" aria-valuemin="1" aria-valuemax="' + n + '" aria-valuenow="' + (i + 1) + '"><span style="width:' + ((i + 1) / n * 100) + '%"></span></div>' +
+      '<span class="cook-count">' + (i + 1) + ' sur ' + n + '</span></div>' +
       '<div class="cook-body" aria-live="polite">' +
-      '<p class="cook-step-num">' + esc(r.name) + ' · Étape ' + (i + 1) + '</p>' +
+      '<p class="kicker">' + esc(r.name) + '</p>' +
+      '<p class="cook-step-num">Étape ' + (i + 1) + '</p>' +
       '<p class="cook-text">' + esc(r.steps[i]) + '</p></div>' +
-      '<p class="cook-wake" id="cook-wake">' + (wakeLock ? '💡 L\'écran reste allumé pendant que tu cuisines.' : '') + '</p>' +
+      '<p class="cook-wake" id="cook-wake">' + (wakeLock ? ic('sun') + WAKE_TEXT : '') + '</p>' +
       '<div class="cook-nav">' +
-      '<button type="button" class="btn btn-ghost" data-action="cook-prev"' + (i === 0 ? ' disabled' : '') + '>← Précédente</button>' +
-      (last ? '<button type="button" class="btn btn-primary" data-action="cook-done">C\'est prêt ! 🎉</button>'
-        : '<button type="button" class="btn btn-primary" data-action="cook-next">Suivante →</button>') +
+      '<button type="button" class="btn btn-secondary" data-action="cook-prev"' + (i === 0 ? ' disabled' : '') + '>' + ic('arrow-left') + 'Précédente</button>' +
+      (last ? '<button type="button" class="btn btn-primary" data-action="cook-done">Terminer' + ic('check') + '</button>'
+        : '<button type="button" class="btn btn-primary" data-action="cook-next">Suivante' + ic('arrow-right') + '</button>') +
       '</div>';
   }
 
@@ -851,22 +906,21 @@
     if (r) r.steps.forEach(function (s, i) { ui.stepsDone[i] = true; });
     closeCook();
     renderSheet();
-    toast('C\'est prêt ! N\'oublie pas « J\'ai cuisiné ça ! » 😋');
+    toast('Cuisson terminée. Enregistre ton plat pour gagner de l’XP.');
     var b = $('#sheet [data-action="cooked"]'); if (b) b.focus();
   }
 
   /* =========================================================
-     8. FAVORIS, HISTORIQUE, COURSES (lot 3) — BILAN (lot 4)
+     8. FAVORIS, HISTORIQUE, COURSES
      ========================================================= */
   function renderFavoris() {
     var view = $('#view-favoris');
     var tabs = [
-      { id: 'favoris', label: '❤️ Favoris', n: state.favorites.length },
-      { id: 'historique', label: '🕓 Historique', n: 0 },
-      { id: 'courses', label: '🛒 Courses', n: state.shopping.filter(function (x) { return !x.checked; }).length }
+      { id: 'favoris', label: 'Favoris', icon: 'heart', n: state.favorites.length },
+      { id: 'historique', label: 'Historique', icon: 'history', n: 0 },
+      { id: 'courses', label: 'Courses', icon: 'shopping-cart', n: state.shopping.filter(function (x) { return !x.checked; }).length }
     ];
-    view.innerHTML = '<div class="view-head"><h1 id="title-favoris">Mes favoris</h1>' +
-      '<p>Tes coups de cœur, ce que tu as regardé et ta liste de courses.</p></div>' +
+    view.innerHTML = viewHead('title-favoris', 'Favoris', 'Tes recettes enregistrées, ton historique et ta liste de courses.') +
       subTabs('fav', tabs, ui.favTab) +
       '<div id="fav-panel" role="tabpanel" aria-labelledby="subtab-fav-' + ui.favTab + '" tabindex="0">' +
       (ui.favTab === 'favoris' ? renderFavList() : ui.favTab === 'historique' ? renderHistory() : renderShopping()) +
@@ -883,21 +937,15 @@
       var sel = t.id === current;
       return '<button type="button" role="tab" class="subtab" id="subtab-' + group + '-' + t.id + '" aria-selected="' + sel + '" ' +
         'tabindex="' + (sel ? 0 : -1) + '" data-action="subtab" data-group="' + group + '" data-id="' + t.id + '">' +
-        subLabel(t.label) + (t.n ? ' <span class="count-pill">' + t.n + '</span>' : '') + '</button>';
+        ic(t.icon) + '<span class="subtab-l">' + esc(t.label) + '</span>' + (t.n ? '<span class="count">' + t.n + '</span>' : '') + '</button>';
     }).join('') + '</div>';
-  }
-
-  // « 📊 Résumé » -> emoji et mot séparés (empilés sur petit écran)
-  function subLabel(label) {
-    var i = label.indexOf(' ');
-    return '<span class="subtab-e" aria-hidden="true">' + label.slice(0, i) + '</span><span class="subtab-l">' + esc(label.slice(i + 1)) + '</span>';
   }
 
   function renderFavList() {
     if (!state.favorites.length) {
-      return '<div class="empty"><span class="empty-emoji" aria-hidden="true">💛</span><h2>Pas encore de coup de cœur</h2>' +
-        '<p>Touche le petit cœur 🤍 sur une recette pour la retrouver ici en un clin d\'œil.</p>' +
-        '<button type="button" class="btn btn-primary" data-action="goto" data-tab="recettes">Découvrir des recettes</button></div>';
+      return emptyState('heart', 'Aucun favori pour l’instant',
+        'Touche le cœur sur une recette pour l’enregistrer ici.',
+        '<button type="button" class="btn btn-primary" data-action="goto" data-tab="recettes">Voir les recettes</button>');
     }
     var f = fridgeSet(), b = basicsSet();
     return '<div class="recipe-grid">' + state.favorites.map(function (id) {
@@ -906,24 +954,26 @@
     }).join('') + '</div>';
   }
 
+  function listThumb(r) { return '<span class="list-thumb">' + recipePhoto(r, 'ph-small') + '</span>'; }
+
   function historyRow(entry, label) {
     var r = REC.byId[entry.id];
     if (!r) return '';
-    return '<li class="list-row"><span class="list-emoji" aria-hidden="true">' + r.emoji + '</span>' +
+    return '<li class="list-row">' + listThumb(r) +
       '<span class="list-main"><strong>' + esc(r.name) + '</strong><span class="muted small">' + label + ' le ' + formatDate(entry.date) + '</span></span>' +
-      '<button type="button" class="btn btn-ghost btn-small" data-action="open-recipe" data-id="' + r.id + '" aria-label="Revoir ' + esc(r.name) + '">Revoir</button></li>';
+      '<button type="button" class="btn btn-text" data-action="open-recipe" data-id="' + r.id + '" aria-label="Revoir ' + esc(r.name) + '">Revoir</button></li>';
   }
 
   function renderHistory() {
     var cooked = state.cookLog.slice().reverse();
-    var html = '<div class="section" style="margin-top:0"><div class="section-title"><h2>Recettes cuisinées</h2></div>';
-    html += cooked.length ? '<ul class="list">' + cooked.map(function (c) { return historyRow(c, '🍽 Cuisinée'); }).join('') + '</ul>' :
-      '<p class="muted">Quand tu cliques sur « J\'ai cuisiné ça ! », la recette s\'ajoute ici avec la date. 👩‍🍳</p>';
-    html += '</div><div class="section"><div class="section-title"><h2>Consultées récemment</h2>' +
-      (state.history.length ? '<button type="button" class="link-btn" data-action="clear-history">Effacer</button>' : '') + '</div>';
-    html += state.history.length ? '<ul class="list">' + state.history.map(function (h) { return historyRow(h, '👀 Vue'); }).join('') + '</ul>' :
-      '<div class="empty"><span class="empty-emoji" aria-hidden="true">🕓</span><h2>Ton historique est tout neuf</h2><p>Les 20 dernières recettes que tu ouvres apparaîtront ici.</p></div>';
-    return html + '</div>';
+    var html = '<section class="section-block"><h2>Recettes cuisinées</h2>';
+    html += cooked.length ? '<ul class="list">' + cooked.map(function (c) { return historyRow(c, 'Cuisinée'); }).join('') + '</ul>' :
+      '<p class="muted">Les plats que tu enregistres avec «\u00a0J’ai cuisiné ce plat\u00a0» apparaissent ici, avec la date.</p>';
+    html += '</section><section class="section-block"><div class="section-title"><h2>Consultées récemment</h2>' +
+      (state.history.length ? '<button type="button" class="btn btn-text" data-action="clear-history">Effacer</button>' : '') + '</div>';
+    html += state.history.length ? '<ul class="list">' + state.history.map(function (h) { return historyRow(h, 'Consultée'); }).join('') + '</ul>' :
+      '<p class="muted">Les 20 dernières recettes ouvertes apparaissent ici.</p>';
+    return html + '</section>';
   }
 
   /* ---------- Liste de courses ---------- */
@@ -944,40 +994,39 @@
   function shoppingText() {
     var todo = state.shopping.filter(function (x) { return !x.checked; });
     var list = todo.length ? todo : state.shopping;
-    return '🛒 Ma liste de courses Rest\'eco\n' + list.map(function (x) { return '• ' + ingName(x.id); }).join('\n');
+    return 'Liste de courses Rest’eco\n' + list.map(function (x) { return '- ' + ingName(x.id); }).join('\n');
   }
 
   function renderShopping() {
-    var add = '<div class="search-box" style="margin-bottom:14px">' +
+    var add = '<div class="field">' +
       '<label class="field-label" for="shop-search">Ajouter un article</label>' +
-      '<span class="search-icon" aria-hidden="true" style="top:47px">➕</span>' +
-      '<input id="shop-search" class="input" type="text" autocomplete="off" placeholder="Ex. : citron, lait…" role="combobox" ' +
+      '<div class="search-box">' + ic('plus', 'search-icon') +
+      '<input id="shop-search" class="input" type="text" autocomplete="off" placeholder="Citron, lait" role="combobox" ' +
       'aria-autocomplete="list" aria-expanded="false" aria-controls="shop-suggestions">' +
-      '<ul id="shop-suggestions" class="suggestions" role="listbox" aria-label="Suggestions d\'articles" hidden></ul></div>';
+      '<ul id="shop-suggestions" class="suggestions" role="listbox" aria-label="Suggestions d’articles" hidden></ul></div></div>';
     if (!state.shopping.length) {
-      return add + '<div class="empty"><span class="empty-emoji" aria-hidden="true">🛒</span><h2>Ta liste est vide</h2>' +
-        '<p>Dans une recette, touche « Ajouter les manquants à ma liste de courses » : tout arrive ici, sans doublon.</p></div>';
+      return add + emptyState('shopping-cart', 'Ta liste est vide',
+        'Dans une recette, touche «\u00a0Ajouter aux courses\u00a0»\u00a0: les ingrédients manquants arrivent ici, sans doublon.');
     }
     var groups = {};
     state.shopping.forEach(function (x) { var c = ING.byId[x.id].cat; (groups[c] = groups[c] || []).push(x); });
     var done = state.shopping.filter(function (x) { return x.checked; }).length;
     return add + ING.categories.filter(function (c) { return groups[c.id]; }).map(function (c) {
-      return '<h3 class="shop-cat">' + c.e + ' ' + esc(c.name) + '</h3><ul class="list">' + groups[c.id].map(function (x) {
+      return '<h3 class="group-title">' + esc(c.name) + '</h3><ul class="list">' + groups[c.id].map(function (x) {
         var from = x.recipes.map(function (rid) { return REC.byId[rid] ? REC.byId[rid].name : ''; }).filter(Boolean);
         return '<li class="list-row shop-row' + (x.checked ? ' checked' : '') + '">' +
           '<label class="shop-label"><input type="checkbox" data-action="shop-check" data-id="' + x.id + '" ' + (x.checked ? 'checked' : '') + '>' +
-          '<span class="list-emoji" aria-hidden="true">' + ingEmoji(x.id) + '</span>' +
           '<span class="list-main"><strong>' + esc(ingName(x.id)) + '</strong>' +
-          (from.length ? '<span class="muted small">Pour : ' + esc(from.join(', ')) + '</span>' : '') + '</span></label>' +
-          '<button type="button" class="chip-x" data-action="shop-remove" data-id="' + x.id + '" aria-label="Supprimer ' + esc(ingName(x.id)) + ' de la liste">✕</button></li>';
+          (from.length ? '<span class="muted small">Pour ' + esc(from.join(', ')) + '</span>' : '') + '</span></label>' +
+          '<button type="button" class="icon-btn" data-action="shop-remove" data-id="' + x.id + '" aria-label="Supprimer ' + esc(ingName(x.id)) + ' de la liste">' + ic('x') + '</button></li>';
       }).join('') + '</ul>';
     }).join('') +
-      '<div class="btn-row" style="margin-top:16px">' +
-      '<button type="button" class="btn btn-primary" data-action="shop-copy">📋 Copier la liste</button>' +
-      '<button type="button" class="btn btn-secondary" data-action="shop-share">📤 Partager</button>' +
-      '</div><div class="btn-row" style="margin-top:10px">' +
-      (done ? '<button type="button" class="btn btn-sage btn-small" data-action="shop-to-fridge">🧺 Ranger les ' + done + ' cochés dans mon frigo</button>' : '') +
-      '<button type="button" class="btn btn-ghost btn-small" data-action="shop-clear">🗑 Tout effacer</button></div>';
+      '<div class="btn-row">' +
+      '<button type="button" class="btn btn-primary" data-action="shop-copy">' + ic('copy') + 'Copier la liste</button>' +
+      '<button type="button" class="btn btn-secondary" data-action="shop-share">' + ic('share-2') + 'Partager</button>' +
+      '</div><div class="btn-row">' +
+      (done ? '<button type="button" class="btn btn-secondary btn-small" data-action="shop-to-fridge">' + ic('refrigerator') + 'Ranger ' + plural(done, 'article coché', 'articles cochés') + ' dans le frigo</button>' : '') +
+      '<button type="button" class="btn btn-text" data-action="shop-clear">Tout effacer</button></div>';
   }
 
   function copyText(text) {
@@ -999,12 +1048,14 @@
     return fallback();
   }
 
+  /* =========================================================
+     9. MON BILAN
+     ========================================================= */
   function renderBilan() {
     var view = $('#view-bilan');
     var tabs = bilanTabs();
     if (!tabs.some(function (t) { return t.id === ui.bilanTab; })) ui.bilanTab = 'resume';
-    view.innerHTML = '<div class="view-head"><h1 id="title-bilan">Mon bilan</h1>' +
-      '<p>Ton compteur anti-fast-food et tes progrès de chef.</p></div>' +
+    view.innerHTML = viewHead('title-bilan', 'Mon bilan', 'Tes repas faits maison, tes économies et ta progression.') +
       subTabs('bilan', tabs, ui.bilanTab) +
       '<div id="bilan-panel" role="tabpanel" aria-labelledby="subtab-bilan-' + ui.bilanTab + '" tabindex="0">' +
       tabs.filter(function (t) { return t.id === ui.bilanTab; })[0].render() + '</div>';
@@ -1012,40 +1063,41 @@
 
   function bilanTabs() {
     return [
-      { id: 'resume', label: '📊 Résumé', render: renderBilanResume },
-      { id: 'badges', label: '🏅 Badges', render: renderBadges },
-      { id: 'passeport', label: '🛂 Passeport', render: renderPassport },
-      { id: 'collection', label: '📚 Album', render: renderCollection }
+      { id: 'resume', label: 'Résumé', icon: 'chart-column', render: renderBilanResume },
+      { id: 'badges', label: 'Badges', icon: 'award', render: renderBadges },
+      { id: 'passeport', label: 'Passeport', icon: 'stamp', render: renderPassport },
+      { id: 'collection', label: 'Album', icon: 'book-open', render: renderCollection }
     ];
   }
 
   function levelCard() {
     var lv = G.levelFor(state.xp);
-    return '<div class="level-card">' +
-      '<div class="level-e" aria-hidden="true">' + lv.e + '</div>' +
-      '<div class="level-info"><p class="level-kicker">Niveau ' + (lv.index + 1) + ' / ' + G.LEVELS.length + '</p>' +
-      '<h2>' + esc(lv.name) + '</h2>' +
-      '<div class="xpbar xpbar-l" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(lv.progress * 100) + '">' +
-      '<span style="width:' + Math.round(lv.progress * 100) + '%"></span></div>' +
-      '<p class="small" style="margin:6px 0 0"><strong>' + lv.xp + ' XP</strong>' +
-      (lv.next ? ' · encore ' + lv.toNext + ' XP pour devenir <strong>' + esc(lv.next.name) + '</strong> ' + lv.next.e : ' · niveau maximum atteint, chapeau ! 👑') + '</p>' +
-      '</div></div>';
+    var pct = Math.round(lv.progress * 100);
+    return '<section class="card level-card" aria-labelledby="level-title">' +
+      '<div class="level-n" aria-hidden="true">' + (lv.index + 1) + '</div>' +
+      '<div class="level-info"><p class="kicker">Niveau ' + (lv.index + 1) + ' sur ' + G.LEVELS.length + '</p>' +
+      '<h2 id="level-title">' + esc(lv.name) + '</h2>' +
+      '<div class="bar" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' +
+      '<span style="width:' + pct + '%"></span></div>' +
+      '<p class="small"><strong>' + lv.xp + '\u00a0XP</strong>' +
+      (lv.next ? '. Encore ' + lv.toNext + '\u00a0XP pour le niveau ' + esc(lv.next.name) + '.' : '. Niveau maximum atteint.') + '</p>' +
+      '</div></section>';
   }
 
   function renderBilanResume() {
     var st = currentStats();
     var html = levelCard() +
       '<div class="stats-grid">' +
-      statTile('🍽', st.meals, st.meals > 1 ? 'repas faits maison' : 'repas fait maison') +
-      statTile('💶', euros(st.saved), 'économisés vs fast-food') +
-      statTile('🌍', st.originCount, st.originCount > 1 ? 'cuisines du monde explorées' : 'cuisine du monde explorée') +
-      statTile('🔥', st.streak, st.streak > 1 ? 'jours d\'affilée' : 'jour d\'affilée') +
+      statTile('cooking-pot', st.meals, st.meals > 1 ? 'repas faits maison' : 'repas fait maison') +
+      statTile('piggy-bank', euros(st.saved), 'économisés par rapport au fast-food') +
+      statTile('globe', st.originCount, st.originCount > 1 ? 'origines cuisinées' : 'origine cuisinée') +
+      statTile('calendar-check', st.streak, st.streak > 1 ? 'jours d’affilée' : 'jour d’affilée') +
       '</div>' +
-      '<p class="muted small">Calcul : (prix d\'un menu fast-food, ' + euros(state.settings.fastFoodPrice) + ', moins le coût de la recette) × nombre de personnes. Modifiable dans les réglages ⚙️.</p>';
+      '<p class="hint">Économie par plat\u00a0: prix d’un menu fast-food (' + euros(state.settings.fastFoodPrice) + ') moins le coût de la recette, multiplié par le nombre de personnes. Le prix se modifie dans les réglages.</p>';
     if (!st.meals) {
-      html += '<div class="empty"><span class="empty-emoji" aria-hidden="true">👩‍🍳</span><h2>Ton aventure commence ici</h2>' +
-        '<p>Cuisine une recette puis touche « J\'ai cuisiné ça ! » : tes repas, tes économies et tes XP s\'afficheront ici.</p>' +
-        '<button type="button" class="btn btn-primary" data-action="goto" data-tab="recettes">Trouver une recette</button></div>';
+      html += emptyState('chef-hat', 'Aucun plat enregistré',
+        'Après avoir cuisiné, touche «\u00a0J’ai cuisiné ce plat\u00a0» dans la recette. Tes repas, tes économies et ton XP s’afficheront ici.',
+        '<button type="button" class="btn btn-primary" data-action="goto" data-tab="recettes">Voir les recettes</button>');
     }
     html += bilanExtra();
     html += bestRecipes();
@@ -1056,28 +1108,27 @@
 
   /** Chiffres réels et sourcés sur le gaspillage alimentaire (voir README). */
   function factsBox() {
-    return '<div class="facts-box"><h2>🌱 Pourquoi c\'est important</h2><ul>' +
-      '<li>En France, environ <strong>10 millions de tonnes</strong> de nourriture sont perdues ou gaspillées chaque année, soit à peu près <strong>150 kg par habitant</strong>.</li>' +
-      '<li>Leur valeur théorique est estimée à <strong>16 milliards d\'euros</strong> par an.</li>' +
-      '<li>Leur production a émis <strong>15,3 millions de tonnes d\'équivalent CO₂</strong>, soit environ <strong>3 %</strong> des émissions du pays.</li>' +
-      '</ul><p class="facts-source">Source : ADEME, « Pertes et gaspillages alimentaires : l\'état des lieux et leur gestion par étapes de la chaîne alimentaire », 2016.</p>' +
-      '<p class="facts-cta">Chaque reste cuisiné, c\'est un petit pas qui compte. 💪</p></div>';
+    return '<section class="card facts-box" aria-labelledby="facts-title"><h2 id="facts-title">Le gaspillage alimentaire en France</h2><ul>' +
+      '<li><b>10 millions de tonnes</b> de nourriture perdues ou gaspillées chaque année, soit environ 150\u00a0kg par habitant.</li>' +
+      '<li><b>16 milliards d’euros</b> par an de valeur théorique.</li>' +
+      '<li><b>15,3 millions de tonnes</b> d’équivalent CO₂ émises pour produire cette nourriture, soit environ 3\u00a0% des émissions du pays.</li>' +
+      '</ul><p class="source">Source\u00a0: ADEME, «\u00a0Pertes et gaspillages alimentaires\u00a0: l’état des lieux et leur gestion par étapes de la chaîne alimentaire\u00a0», 2016.</p></section>';
   }
 
   function demoCommunity() {
     var top = D.weekTop(REC.list, G.weekKey(), 5);
     var feed = D.feed(REC.list, todayKey(), 6);
-    return '<div class="section demo-block"><div class="section-title"><h2>🏆 Recettes de la semaine</h2></div>' + demoLabel() +
-      '<ol class="list" style="margin-top:8px">' + top.map(function (t, i) {
-        return '<li class="list-row"><span class="rank" aria-hidden="true">' + (i + 1) + '</span><span class="list-emoji" aria-hidden="true">' + t.recipe.emoji + '</span>' +
-          '<span class="list-main"><strong>' + esc(t.recipe.name) + '</strong><span class="small muted">' + t.cooks + ' fois cette semaine (fictif)</span></span>' +
-          '<button type="button" class="btn btn-ghost btn-small" data-action="open-recipe" data-id="' + t.recipe.id + '" aria-label="Voir ' + esc(t.recipe.name) + '">Voir</button></li>';
-      }).join('') + '</ol></div>' +
-      '<div class="section demo-block"><div class="section-title"><h2>👀 Cuisiné récemment</h2></div>' + demoLabel() +
-      '<ul class="list" style="margin-top:8px">' + feed.map(function (f) {
-        return '<li class="list-row"><span class="list-emoji" aria-hidden="true">' + f.recipe.emoji + '</span>' +
-          '<span class="list-main"><strong>' + esc(f.name) + ' a cuisiné ' + esc(f.recipe.name) + '</strong><span class="small muted">il y a ' + f.minutes + ' min · profil fictif</span></span></li>';
-      }).join('') + '</ul></div>';
+    return '<section class="section-block demo-block"><div class="section-title"><h2>Recettes de la semaine</h2>' + demoLabel() + '</div>' +
+      '<ol class="list">' + top.map(function (t, i) {
+        return '<li class="list-row"><span class="rank" aria-hidden="true">' + (i + 1) + '</span>' + listThumb(t.recipe) +
+          '<span class="list-main"><strong>' + esc(t.recipe.name) + '</strong><span class="small muted">' + t.cooks + ' fois cette semaine</span></span>' +
+          '<button type="button" class="btn btn-text" data-action="open-recipe" data-id="' + t.recipe.id + '" aria-label="Voir ' + esc(t.recipe.name) + '">Voir</button></li>';
+      }).join('') + '</ol></section>' +
+      '<section class="section-block demo-block"><div class="section-title"><h2>Cuisiné récemment</h2>' + demoLabel() + '</div>' +
+      '<ul class="list">' + feed.map(function (f) {
+        return '<li class="list-row">' + listThumb(f.recipe) +
+          '<span class="list-main"><strong>' + esc(f.name) + ' a cuisiné ' + esc(f.recipe.name) + '</strong><span class="small muted">Il y a ' + f.minutes + '\u00a0min, profil fictif</span></span></li>';
+      }).join('') + '</ul></section>';
   }
 
   function renderChallenges() {
@@ -1085,26 +1136,30 @@
     var ch = state.challenges;
     var daysLeft = 7 - ((new Date().getDay() + 6) % 7); // lundi = 7 jours, dimanche = 1
     var doneCount = ch.done.length;
-    return '<div class="section"><div class="section-title"><h2>Défis de la semaine</h2>' +
-      '<span class="muted small">' + (doneCount === ch.ids.length ? '🏆 Semaine parfaite !' : 'Encore ' + plural(daysLeft, 'jour')) + '</span></div>' +
+    return '<section class="section-block" aria-labelledby="challenges-title"><div class="section-title"><h2 id="challenges-title">Défis de la semaine</h2>' +
+      '<span class="muted small">' + (doneCount === ch.ids.length ? 'Semaine parfaite' : plural(daysLeft, 'jour restant', 'jours restants')) + '</span></div>' +
       '<ul class="list challenges">' + ch.ids.map(function (id) {
         var pr = G.challengeProgress(id, state.cookLog, ch.week, REC.byId);
         var done = ch.done.indexOf(id) !== -1 || pr.done;
-        return '<li class="list-row challenge' + (done ? ' done' : '') + '"><span class="list-emoji" aria-hidden="true">' + pr.challenge.e + '</span>' +
+        return '<li class="list-row challenge' + (done ? ' done' : '') + '"><span class="list-icon">' + ic(done ? 'check' : pr.challenge.icon) + '</span>' +
           '<span class="list-main"><strong>' + esc(pr.challenge.title) + '</strong>' +
-          '<span class="xpbar" role="progressbar" aria-label="Progression du défi" aria-valuemin="0" aria-valuemax="' + pr.target + '" aria-valuenow="' + pr.value + '" style="margin:6px 0 2px">' +
+          '<span class="bar" role="progressbar" aria-label="Progression du défi" aria-valuemin="0" aria-valuemax="' + pr.target + '" aria-valuenow="' + pr.value + '">' +
           '<span style="width:' + Math.round(pr.value / pr.target * 100) + '%"></span></span>' +
-          '<span class="small muted">' + pr.value + ' / ' + pr.target + (done ? ' · réussi ✓' : '') + '</span></span>' +
-          '<span class="challenge-xp">' + (done ? '✓' : '+' + G.XP.CHALLENGE + ' XP') + '</span></li>';
+          '<span class="small muted">' + pr.value + ' sur ' + pr.target + (done ? ', réussi' : '') + '</span></span>' +
+          '<span class="challenge-xp">' + (done ? 'Réussi' : '+' + G.XP.CHALLENGE + '\u00a0XP') + '</span></li>';
       }).join('') + '</ul>' +
-      '<p class="muted small">Réussis les 3 défis pour gagner le badge « Semaine parfaite » 🏆. Nouveaux défis chaque lundi.</p></div>';
+      '<p class="hint">Réussis les 3 défis pour obtenir le badge Semaine parfaite. Nouveaux défis chaque lundi.</p></section>';
   }
 
-  function statTile(e, value, label) {
-    return '<div class="stat"><span class="stat-e" aria-hidden="true">' + e + '</span><b>' + value + '</b><span>' + label + '</span></div>';
+  function statTile(icon, value, label) {
+    return '<div class="stat">' + ic(icon) + '<b>' + value + '</b><span>' + label + '</span></div>';
   }
 
-  function starsText(n) { return '★'.repeat(n) + '<span style="opacity:.25">' + '★'.repeat(5 - n) + '</span>'; }
+  function starsHtml(n) {
+    var html = '';
+    for (var i = 1; i <= 5; i++) html += ic('star', i <= n ? 'filled' : '');
+    return html;
+  }
 
   function bestRecipes() {
     var ids = Object.keys(state.ratings).filter(function (id) { return REC.byId[id] && state.ratings[id].stars; });
@@ -1112,86 +1167,114 @@
       var x = state.ratings[a], y = state.ratings[b];
       return (y.stars - x.stars) || ((y.again ? 1 : 0) - (x.again ? 1 : 0));
     });
-    var html = '<div class="section"><div class="section-title"><h2>Tes meilleures recettes</h2></div>';
-    if (!ids.length) return html + '<p class="muted">Note tes plats après les avoir cuisinés : ton top 5 apparaîtra ici. ⭐</p></div>';
+    var html = '<section class="section-block"><h2>Tes meilleures recettes</h2>';
+    if (!ids.length) return html + '<p class="muted">Note tes plats après les avoir cuisinés. Tes 5 préférés apparaîtront ici.</p></section>';
     return html + '<ul class="list">' + ids.slice(0, 5).map(function (id, i) {
       var r = REC.byId[id], rt = state.ratings[id];
-      return '<li class="list-row"><span class="rank" aria-hidden="true">' + (i + 1) + '</span><span class="list-emoji" aria-hidden="true">' + r.emoji + '</span>' +
-        '<span class="list-main"><strong>' + esc(r.name) + '</strong><span class="stars" aria-label="' + rt.stars + ' étoiles sur 5">' + starsText(rt.stars) + '</span>' +
-        (rt.again ? '<span class="small" style="color:var(--sage-ink);font-weight:700">↻ Tu la referais</span>' : '') + '</span>' +
-        '<button type="button" class="btn btn-ghost btn-small" data-action="open-recipe" data-id="' + id + '" aria-label="Voir ' + esc(r.name) + '">Voir</button></li>';
-    }).join('') + '</ul></div>';
+      return '<li class="list-row"><span class="rank" aria-hidden="true">' + (i + 1) + '</span>' + listThumb(r) +
+        '<span class="list-main"><strong>' + esc(r.name) + '</strong><span class="stars" role="img" aria-label="' + rt.stars + ' étoiles sur 5">' + starsHtml(rt.stars) + '</span>' +
+        (rt.again ? '<span class="small muted">Tu la referais</span>' : '') + '</span>' +
+        '<button type="button" class="btn btn-text" data-action="open-recipe" data-id="' + id + '" aria-label="Voir ' + esc(r.name) + '">Voir</button></li>';
+    }).join('') + '</ul></section>';
   }
 
+  /* ---------- Médailles et tampons dessinés en SVG ---------- */
+  var TIER_COLORS = { bronze: '#A8693F', argent: '#7D858C', or: '#B8862B' };
   function medal(s, big) {
-    return '<span class="medal medal-' + (s.tier || 'locked') + (big ? ' medal-big' : '') + '" aria-hidden="true">' + s.badge.e + '</span>';
+    var size = big ? 72 : 64;
+    var on = !!s.tier;
+    var fill = on ? TIER_COLORS[s.tier] : '#EADAC2';
+    var ink = on ? '#FFFFFF' : '#6B5A4E';
+    return '<svg class="medal" width="' + size + '" height="' + size + '" viewBox="0 0 64 64" aria-hidden="true">' +
+      '<circle cx="32" cy="32" r="30" fill="' + fill + '"/>' +
+      '<circle cx="32" cy="32" r="25" fill="none" stroke="' + ink + '" stroke-opacity="' + (on ? '.45' : '.35') + '" stroke-width="1.5"/>' +
+      (on && s.badge.tiers.length > 1 ? tierPips(s.level, ink) : '') +
+      '<svg x="20" y="18" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + ink + '" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"' + (on ? '' : ' opacity=".6"') + '>' +
+      IC.inner(s.badge.icon) + '</svg></svg>';
+  }
+  function tierPips(level, ink) {
+    var html = '';
+    for (var i = 0; i < level; i++) html += '<circle cx="' + (32 + (i - (level - 1) / 2) * 6) + '" cy="48" r="1.8" fill="' + ink + '"/>';
+    return html;
+  }
+  function stampSvg(o, i) {
+    var on = !!o.first;
+    var ink = on ? '#A84E2F' : '#D8C6AC';
+    var rot = on ? ((i * 37) % 13 - 6) : 0;
+    return '<svg class="stamp-svg" width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">' +
+      '<g transform="rotate(' + rot + ' 44 44)" fill="none" stroke="' + ink + '">' +
+      '<circle cx="44" cy="44" r="40" stroke-width="2.5"/>' +
+      '<circle cx="44" cy="44" r="33" stroke-width="1" stroke-dasharray="2 3"/>' +
+      '<text x="44" y="52" text-anchor="middle" fill="' + ink + '" stroke="none" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="22" letter-spacing="1">' + esc(o.code) + '</text>' +
+      '<line x1="24" y1="60" x2="64" y2="60" stroke-width="1.5"/><line x1="24" y1="30" x2="64" y2="30" stroke-width="1.5"/>' +
+      '</g></svg>';
   }
 
   function renderBadges() {
     var status = G.badgeStatus(currentStats());
     var got = status.filter(function (s) { return s.level; }).length;
-    return '<p class="result-count">' + got + ' / ' + status.length + ' badges débloqués · bronze → argent → or</p>' +
+    return '<p class="result-count">' + got + ' badges sur ' + status.length + '. Chaque badge a trois paliers\u00a0: bronze, argent et or.</p>' +
       '<div class="badge-grid">' + status.map(function (s) {
         var b = s.badge;
-        var tierTxt = s.level ? (b.tiers.length === 1 ? 'Débloqué' : G.TIER_LABELS[s.tier]) : 'À débloquer';
+        var tierTxt = s.level ? (b.tiers.length === 1 ? 'Obtenu' : G.TIER_LABELS[s.tier]) : 'À obtenir';
         var val = b.metric === 'saved' ? Math.floor(s.value) : s.value;
         return '<div class="badge-card' + (s.level ? '' : ' locked') + '">' + medal(s) +
           '<h3>' + esc(b.name) + '</h3><p class="badge-tier">' + tierTxt + '</p>' +
-          '<p class="small muted" style="margin:0 0 6px">' + esc(b.desc) + '</p>' +
-          (s.next ? '<div class="xpbar" role="progressbar" aria-label="Progression ' + esc(b.name) + '" aria-valuemin="0" aria-valuemax="' + s.next + '" aria-valuenow="' + Math.min(val, s.next) + '">' +
+          '<p class="small muted">' + esc(b.desc) + '</p>' +
+          (s.next ? '<div class="bar" role="progressbar" aria-label="Progression ' + esc(b.name) + '" aria-valuemin="0" aria-valuemax="' + s.next + '" aria-valuenow="' + Math.min(val, s.next) + '">' +
             '<span style="width:' + Math.round(s.progress * 100) + '%"></span></div>' +
-            '<p class="small" style="margin:4px 0 0">' + Math.min(val, s.next) + ' / ' + s.next + ' ' + esc(b.unit) + '</p>'
-            : '<p class="small" style="margin:0;color:var(--sage-ink);font-weight:800">Palier maximum ✓</p>') +
+            '<p class="small">' + Math.min(val, s.next) + ' sur ' + s.next + ' ' + esc(s.next === 1 && b.unit1 ? b.unit1 : b.unit) + '</p>'
+            : '<p class="small strong">Palier maximum atteint</p>') +
           badgeShare(s) +
           '</div>';
       }).join('') + '</div>';
   }
   function badgeShare(s) {
     if (!s.level) return '';
-    return '<button type="button" class="btn btn-ghost btn-small badge-share" data-action="share-badge" data-id="' + s.badge.id + '" aria-label="Partager le badge ' + esc(s.badge.name) + '">📤 Partager</button>';
+    return '<button type="button" class="btn btn-text badge-share" data-action="share-badge" data-id="' + s.badge.id + '" aria-label="Partager le badge ' + esc(s.badge.name) + '">' + ic('share-2') + 'Partager</button>';
   }
 
   function renderPassport() {
     var pp = G.passport(REC.list, state.cookLog, REC.byId);
-    return '<div class="passport">' +
-      '<div class="passport-head"><span aria-hidden="true">🛂</span><div><p class="level-kicker" style="color:var(--gold)">Passeport culinaire</p>' +
-      '<h2>' + pp.unlocked + ' / ' + pp.total + ' origines explorées</h2></div></div>' +
-      '<div class="xpbar" role="progressbar" aria-label="Origines explorées" aria-valuemin="0" aria-valuemax="' + pp.total + '" aria-valuenow="' + pp.unlocked + '" style="margin:0 0 14px">' +
-      '<span style="width:' + Math.round(pp.unlocked / pp.total * 100) + '%"></span></div>' +
+    return '<section class="card passport" aria-labelledby="passport-title">' +
+      '<div class="passport-head"><p class="kicker">Passeport culinaire</p>' +
+      '<h2 id="passport-title">' + plural(pp.unlocked, 'origine', 'origines') + ' sur ' + pp.total + '</h2>' +
+      '<div class="bar" role="progressbar" aria-label="Origines cuisinées" aria-valuemin="0" aria-valuemax="' + pp.total + '" aria-valuenow="' + pp.unlocked + '">' +
+      '<span style="width:' + Math.round(pp.unlocked / pp.total * 100) + '%"></span></div></div>' +
       '<ul class="stamps">' + pp.list.map(function (o, i) {
         var on = !!o.first;
-        return '<li class="stamp' + (on ? ' on' : '') + '" style="--rot:' + ((i * 37) % 13 - 6) + 'deg">' +
-          '<span class="stamp-flag" aria-hidden="true">' + o.flag + '</span>' +
+        return '<li class="stamp' + (on ? ' on' : '') + '">' + stampSvg(o, i) +
           '<span class="stamp-name">' + esc(o.origin) + '</span>' +
-          '<span class="stamp-date">' + (on ? 'Tamponné le ' + formatDate(o.first) : plural(o.recipes, 'recette') + ' à goûter') + '</span>' +
-          '<span class="sr-only">' + (on ? ' — origine débloquée' : ' — pas encore débloquée') + '</span></li>';
-      }).join('') + '</ul></div>' +
-      (pp.unlocked ? '' : '<p class="muted" style="text-align:center;margin-top:12px">Cuisine une recette pour poser ton premier tampon ✈️</p>');
+          '<span class="stamp-date">' + (on ? 'Le ' + formatDate(o.first) : plural(o.recipes, 'recette')) + '</span>' +
+          '<span class="sr-only">' + (on ? ', origine cuisinée' : ', pas encore cuisinée') + '</span></li>';
+      }).join('') + '</ul></section>' +
+      (pp.unlocked ? '' : '<p class="hint center">Chaque recette cuisinée ajoute le tampon de son origine.</p>');
   }
 
   function renderCollection() {
     var col = G.collection(REC.list, REC.universes, state.cookLog);
-    var html = '<div class="card card-white"><div class="section-title"><h2 style="font-size:1.2rem">Ton album de recettes</h2><b class="big-pct">' + col.pct + ' %</b></div>' +
-      '<p class="muted small" style="margin:0 0 8px">' + col.got + ' recette' + (col.got > 1 ? 's' : '') + ' cuisinée' + (col.got > 1 ? 's' : '') + ' sur ' + col.total + '.</p>' +
-      '<div class="xpbar" role="progressbar" aria-label="Album complété" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + col.pct + '"><span style="width:' + col.pct + '%"></span></div>' +
+    var html = '<section class="card" aria-labelledby="album-title"><div class="section-title"><h2 id="album-title">Album de recettes</h2><b class="big-pct">' + col.pct + '\u00a0%</b></div>' +
+      '<p class="muted small">' + plural(col.got, 'recette cuisinée', 'recettes cuisinées') + ' sur ' + col.total + '.</p>' +
+      '<div class="bar" role="progressbar" aria-label="Album complété" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + col.pct + '"><span style="width:' + col.pct + '%"></span></div>' +
       '<div class="uni-progress">' + col.perUniverse.map(function (p) {
-        return '<div><span class="small"><b>' + p.universe.e + ' ' + esc(p.universe.short) + '</b> · ' + p.got + '/' + p.total + ' (' + p.pct + ' %)</span>' +
-          '<span class="xpbar" style="--bar:' + p.universe.color + '"><span style="width:' + p.pct + '%;background:' + p.universe.color + '"></span></span></div>';
-      }).join('') + '</div></div>';
+        return '<div><span class="small"><b>' + esc(p.universe.short) + '</b> ' + p.got + ' sur ' + p.total + '</span>' +
+          '<span class="bar bar-s"><span style="width:' + p.pct + '%"></span></span></div>';
+      }).join('') + '</div></section>';
     REC.universes.forEach(function (u) {
-      html += '<h3 class="shop-cat">' + u.e + ' ' + esc(u.name) + '</h3><div class="album">' +
+      html += '<h3 class="group-title">' + ic(u.icon) + esc(u.name) + '</h3><div class="album">' +
         REC.list.filter(function (r) { return r.universe === u.id; }).map(function (r) {
           var n = col.cooked[r.id];
-          return '<button type="button" class="album-item' + (n ? ' got' : '') + '" data-action="open-recipe" data-id="' + r.id + '" style="--c1:' + u.color + ';--c2:' + u.color2 + '" ' +
+          return '<button type="button" class="album-item' + (n ? ' got' : '') + '" data-action="open-recipe" data-id="' + r.id + '" ' +
             'aria-label="' + esc(r.name) + (n ? ', cuisinée ' + n + ' fois' : ', pas encore cuisinée') + '">' +
-            '<span class="album-e" aria-hidden="true">' + r.emoji + '</span>' +
-            '<span class="album-name" aria-hidden="true">' + (n ? esc(r.name) : '? ? ?') + '</span></button>';
+            recipePhoto(r, 'ph-square') +
+            '<span class="album-name" aria-hidden="true">' + esc(r.name) + '</span>' +
+            (n ? '<span class="album-check" aria-hidden="true">' + ic('check') + '</span>' : '') + '</button>';
         }).join('') + '</div>';
     });
     return html;
   }
 
-  /* ---------- « J'ai cuisiné ça ! » ---------- */
+  /* ---------- « J'ai cuisiné ce plat » ---------- */
   function cookRecipe(r, persons) {
     var a = M.analyze(r, fridgeSet(), basicsSet());
     var today = todayKey();
@@ -1201,7 +1284,7 @@
     var entry = { id: r.id, date: new Date().toISOString(), persons: persons, fromFridge: a.fromFridge.slice(), xp: gain.total, xpEligible: !gain.capped, newOrigin: isNewOrigin };
     state.cookLog.push(entry);
     state.xp += gain.total;
-    var extra = afterCook(entry, r); // défis (lot 5)
+    var extra = afterCook(entry, r);
     var after = G.levelFor(state.xp);
     var levelUp = after.index > before && after.index > state.levelSeen;
     if (after.index > state.levelSeen) state.levelSeen = after.index;
@@ -1221,12 +1304,12 @@
       if (pr.done) {
         ch.done.push(id);
         state.xp += G.XP.CHALLENGE;
-        extra.push({ label: 'Défi réussi : ' + pr.challenge.title, xp: G.XP.CHALLENGE });
+        extra.push({ label: 'Défi réussi\u00a0: ' + lcfirst(pr.challenge.title), xp: G.XP.CHALLENGE });
       }
     });
     if (ch.done.length === ch.ids.length && ch.ids.length && ch.perfectWeeks.indexOf(ch.week) === -1) {
       ch.perfectWeeks.push(ch.week);
-      extra.push({ label: '🏆 Semaine parfaite !', xp: 0 });
+      extra.push({ label: 'Semaine parfaite', xp: 0 });
     }
     return extra;
   }
@@ -1245,32 +1328,32 @@
   function showCookedModal(r, res) {
     var rt = state.ratings[r.id] || { stars: 0, again: false };
     var totalXP = res.gain.total + res.extra.reduce(function (s, x) { return s + x.xp; }, 0);
-    var html = '<div class="cooked-head"><span class="cooked-e" aria-hidden="true">' + r.emoji + '</span>' +
-      '<h2 id="modal-title">Bravo, chef ! 🎉</h2><p class="muted" style="margin:0">' + esc(r.name) + ' fait maison.</p></div>';
+    var html = '<div class="cooked-head">' + recipePhoto(r, 'ph-small') +
+      '<div><p class="kicker">Plat enregistré</p><h2 id="modal-title">' + esc(r.name) + '</h2></div></div>';
     if (res.levelUp) {
-      html += '<div class="levelup" role="status"><span class="levelup-e" aria-hidden="true">' + res.level.e + '</span>' +
-        '<div><strong>Niveau supérieur !</strong><br>Tu es maintenant <b>' + esc(res.level.name) + '</b>.</div>' + levelShare(res.level) + '</div>';
+      html += '<div class="notice" role="status"><span class="level-n level-n-s" aria-hidden="true">' + (res.level.index + 1) + '</span>' +
+        '<div><strong>Nouveau niveau\u00a0: ' + esc(res.level.name) + '</strong><span class="small muted">Niveau ' + (res.level.index + 1) + ' sur ' + G.LEVELS.length + '</span></div>' + levelShare(res.level) + '</div>';
     }
     if (res.gain.capped) {
-      html += '<p class="xp-capped">Tu as déjà cuisiné 3 plats aujourd\'hui : ta limite d\'XP du jour est atteinte. Ton plat compte quand même dans ton bilan 💪</p>';
+      html += '<p class="notice notice-quiet">Tu as déjà enregistré 3 plats aujourd’hui\u00a0: la limite d’XP du jour est atteinte. Ce plat compte quand même dans ton bilan.</p>';
     } else {
       html += '<ul class="xp-list">' + res.gain.parts.concat(res.extra).map(function (p) {
-        return '<li><span>' + esc(p.label) + '</span><b>+' + p.xp + ' XP</b></li>';
-      }).join('') + '<li class="xp-total"><span>Total</span><b>+' + totalXP + ' XP</b></li></ul>';
+        return '<li><span>' + esc(p.label) + '</span><b>' + (p.xp ? '+' + p.xp + '\u00a0XP' : '') + '</b></li>';
+      }).join('') + '<li class="xp-total"><span>Total</span><b>+' + totalXP + '\u00a0XP</b></li></ul>';
     }
-    html += '<p class="saved-line">💶 Environ <strong>' + euros(res.saved) + '</strong> économisés par rapport au fast-food.</p>';
+    html += '<p class="saved-line">' + ic('piggy-bank') + '<span><strong>' + euros(res.saved) + '</strong> économisés par rapport à un menu fast-food.</span></p>';
     res.unlocked.forEach(function (s) {
-      html += '<div class="unlocked">' + medal(s, true) + '<div><strong>Badge débloqué !</strong><br>' + esc(s.badge.name) +
-        (s.badge.tiers.length > 1 ? ' · ' + G.TIER_LABELS[s.tier] : '') + '</div>' + badgeShare(s) + '</div>';
+      html += '<div class="notice">' + medal(s) + '<div><strong>Badge obtenu\u00a0: ' + esc(s.badge.name) + '</strong>' +
+        '<span class="small muted">' + (s.badge.tiers.length > 1 ? 'Palier ' + G.TIER_LABELS[s.tier].toLowerCase() : esc(s.badge.desc)) + '</span></div>' + badgeShare(s) + '</div>';
     });
-    html += '<fieldset class="rating"><legend>Ta note pour cette recette</legend><div class="stars-input">' +
+    html += '<fieldset class="rating"><legend>Ta note</legend><div class="stars-input">' +
       [1, 2, 3, 4, 5].map(function (n) {
         return '<input type="radio" name="stars" id="star-' + n + '" value="' + n + '" data-modal-change="stars"' + (rt.stars === n ? ' checked' : '') + '>' +
-          '<label for="star-' + n + '" title="' + n + ' sur 5"><span aria-hidden="true">★</span><span class="sr-only">' + n + ' étoile' + (n > 1 ? 's' : '') + '</span></label>';
+          '<label for="star-' + n + '" title="' + n + ' sur 5">' + ic('star') + '<span class="sr-only">' + n + ' étoile' + (n > 1 ? 's' : '') + '</span></label>';
       }).join('') + '</div></fieldset>' +
-      '<label class="check-line"><input type="checkbox" data-modal-change="again"' + (rt.again ? ' checked' : '') + '> Je la referais 🔁</label>' +
-      '<div class="btn-row" style="margin-top:14px">' + cookedShare(r) +
-      '<button type="button" class="btn btn-primary" data-modal="close" data-autofocus>Super !</button></div>';
+      '<label class="check-line"><input type="checkbox" data-modal-change="again"' + (rt.again ? ' checked' : '') + '> Je referais cette recette</label>' +
+      '<div class="btn-row btn-row-fill">' + cookedShare(r) +
+      '<button type="button" class="btn btn-primary" data-modal="close" data-autofocus>Terminer</button></div>';
     openModal(html, {
       stars: function (el) { saveRating(r.id, { stars: Number(el.value) }); },
       again: function (el) { saveRating(r.id, { again: el.checked }); }
@@ -1278,10 +1361,10 @@
     if (res.levelUp || res.unlocked.length) confetti();
   }
   function levelShare() {
-    return '<button type="button" class="btn btn-secondary btn-small" data-action="share-level">📤 Partager</button>';
+    return '<button type="button" class="btn btn-text" data-action="share-level">' + ic('share-2') + 'Partager</button>';
   }
   function cookedShare(r) {
-    return '<button type="button" class="btn btn-secondary" data-action="share-cooked" data-id="' + r.id + '">📸 Partager ma réussite</button>';
+    return '<button type="button" class="btn btn-secondary" data-action="share-cooked" data-id="' + r.id + '">' + ic('share-2') + 'Partager</button>';
   }
 
   function saveRating(id, patch) {
@@ -1292,52 +1375,52 @@
 
   /* ---------- Partage ---------- */
   function shareStory(opts, filename, text) {
-    toast('Préparation de ton image… 🎨');
+    toast('Préparation de l’image');
     return S.drawStory(opts).then(function (canvas) {
       window.RestecoApp.lastShareCanvas = canvas; // pour les tests
       return S.shareCanvas(canvas, filename, text);
     }).then(function (res) {
-      if (res === 'downloaded') toast('Image téléchargée 📸 Publie-la où tu veux !');
-      else if (res === 'shared') toast('Merci pour le partage ! 💛');
-    }).catch(function () { toast('Impossible de créer l\'image sur cet appareil 😕'); });
+      if (res === 'downloaded') toast('Image téléchargée.');
+      else if (res === 'shared') toast('Image partagée.');
+    }).catch(function () { toast('Impossible de créer l’image sur cet appareil.'); });
   }
 
   function myStatsCards() {
     var st = currentStats(), lv = G.levelFor(state.xp);
-    return [{ e: lv.e, value: lv.name, label: 'mon niveau' }, { e: '💶', value: euros(st.saved), label: 'économisés vs fast-food' }];
+    return [{ value: lv.name, label: 'Niveau ' + (lv.index + 1) }, { value: euros(st.saved), label: 'économisés' }];
   }
 
   function shareCooked(id) {
     var r = REC.byId[id], u = universe(r.universe);
-    return shareStory({ kicker: 'Fait maison ! 🎉', title: r.name, subtitle: r.flag + ' ' + r.origin + ' · ' + u.name,
-      emoji: r.emoji, c1: u.color, c2: u.color2, stats: myStatsCards() },
-    'resteco-' + r.id + '.png', 'J\'ai cuisiné « ' + r.name + ' » au lieu d\'aller au fast-food ! 🍳 #Resteco');
+    return shareStory({ kicker: 'Fait maison', title: r.name, subtitle: r.origin + ' · ' + u.name,
+      photo: PH.recipes[r.id] ? 'images/recipes/' + r.id + '-1200.webp' : null, stats: myStatsCards() },
+    'resteco-' + r.id + '.png', 'J’ai cuisiné «\u00a0' + r.name + '\u00a0» avec Rest’eco.');
   }
   function shareLevel() {
     var lv = G.levelFor(state.xp), st = currentStats();
-    return shareStory({ kicker: 'Niveau supérieur !', title: lv.name, subtitle: 'Niveau ' + (lv.index + 1) + ' sur ' + G.LEVELS.length + ' en cuisinant mes restes',
-      emoji: lv.e, c1: '#A84E2F', c2: '#D9A03F', stats: [{ e: '🍽', value: String(st.meals), label: 'repas faits maison' }, { e: '💶', value: euros(st.saved), label: 'économisés' }] },
-    'resteco-niveau.png', 'Je suis passé·e ' + lv.name + ' sur Rest\'eco ! 👩‍🍳');
+    return shareStory({ kicker: 'Nouveau niveau', title: lv.name, subtitle: 'Niveau ' + (lv.index + 1) + ' sur ' + G.LEVELS.length,
+      bigText: String(lv.index + 1), stats: [{ value: String(st.meals), label: 'repas faits maison' }, { value: euros(st.saved), label: 'économisés' }] },
+    'resteco-niveau.png', 'Niveau ' + lv.name + ' atteint sur Rest’eco.');
   }
   function shareBadge(id) {
     var s0 = G.badgeStatus(currentStats()).filter(function (x) { return x.badge.id === id; })[0];
     if (!s0 || !s0.level) return;
-    var tier = s0.badge.tiers.length > 1 ? ' · ' + G.TIER_LABELS[s0.tier] : '';
-    return shareStory({ kicker: 'Badge débloqué !', title: s0.badge.name + tier, subtitle: s0.badge.desc,
-      emoji: s0.badge.e, c1: '#5E6B45', c2: '#B5C48F', stats: myStatsCards() },
-    'resteco-badge-' + id + '.png', 'Nouveau badge sur Rest\'eco : ' + s0.badge.name + tier + ' 🏅');
+    var tier = s0.badge.tiers.length > 1 ? ', palier ' + G.TIER_LABELS[s0.tier].toLowerCase() : '';
+    return shareStory({ kicker: 'Badge obtenu', title: s0.badge.name, subtitle: s0.badge.desc + tier.replace(', p', ' P'),
+      medal: medal(s0, true), stats: myStatsCards() },
+    'resteco-badge-' + id + '.png', 'Badge ' + s0.badge.name + tier + ' obtenu sur Rest’eco.');
   }
 
   function challengeFriend(id) {
     var r = REC.byId[id];
     var url = S.recipeLink(id);
-    var text = 'Je te défie de cuisiner « ' + r.name + ' » ! ' + r.emoji + ' ' + r.tagline;
+    var text = 'Je te défie de cuisiner «\u00a0' + r.name + '\u00a0». ' + r.tagline;
     if (navigator.share) {
-      navigator.share({ title: 'Défi Rest\'eco', text: text, url: url }).catch(function (e) {
-        if (!e || e.name !== 'AbortError') copyText(text + '\n' + url).then(function (ok) { if (ok) toast('Lien du défi copié 📋'); });
+      navigator.share({ title: 'Défi Rest’eco', text: text, url: url }).catch(function (e) {
+        if (!e || e.name !== 'AbortError') copyText(text + '\n' + url).then(function (ok) { if (ok) toast('Lien du défi copié.'); });
       });
     } else {
-      copyText(text + '\n' + url).then(function (ok) { toast(ok ? 'Lien du défi copié 📋 Envoie-le à un ami !' : url); });
+      copyText(text + '\n' + url).then(function (ok) { toast(ok ? 'Lien du défi copié. Envoie-le à un ami.' : url); });
     }
   }
 
@@ -1349,52 +1432,53 @@
   function surprise(previousId) {
     var list = surpriseCandidates();
     if (!list.length) {
-      openModal('<div class="cooked-head"><span class="cooked-e" aria-hidden="true">🎲</span><h2 id="modal-title">Pas de surprise… pour l\'instant</h2></div>' +
-        '<p>Je n\'ai pas trouvé de recette très originale (niveau 4 ou 5) faisable avec ton frigo et tes filtres.</p>' +
-        '<p class="muted">Ajoute quelques ingrédients ou assouplis tes filtres, et réessaie !</p>' +
+      openModal('<h2 id="modal-title">Aucune recette originale possible</h2>' +
+        '<p>Aucune recette d’originalité 4 ou 5 ne correspond à ton frigo et à tes filtres.</p>' +
+        '<p class="muted">Ajoute quelques ingrédients ou assouplis les filtres.</p>' +
         '<div class="btn-row"><button type="button" class="btn btn-primary" data-modal="fridge" data-autofocus>Compléter mon frigo</button>' +
-        '<button type="button" class="btn btn-ghost" data-modal="close">Fermer</button></div>',
-        { fridge: function () { closeModal(); setTab('frigo', { focus: true }); } });
+        '<button type="button" class="btn btn-secondary" data-modal="close">Fermer</button></div>',
+        { fridge: function () { closeModal(); setTab('frigo', { focus: true }); } }, 'modal-small');
       return;
     }
     var pool = list.length > 1 && previousId ? list.filter(function (x) { return x.recipe.id !== previousId; }) : list;
     var pick = pool[Math.floor(Math.random() * pool.length)];
-    var html = '<h2 id="modal-title" class="sr-only">Surprise !</h2>' +
-      '<div class="roulette" aria-hidden="true"><span id="roulette-e">🎲</span></div>' +
+    var html = '<h2 id="modal-title" class="sr-only">Suggestion surprise</h2>' +
+      '<div class="roulette" aria-hidden="true"><span class="kicker">Tirage parmi ' + plural(list.length, 'recette originale', 'recettes originales') + '</span><span id="roulette-name" class="roulette-name"></span></div>' +
       '<div id="surprise-reveal" class="surprise-reveal" hidden>' +
-      '<p class="level-kicker" style="text-align:center">Ta surprise du jour</p>' +
+      '<p class="kicker center">Suggestion surprise</p>' +
       recipeCard(pick) +
-      '<div class="btn-row" style="margin-top:14px;justify-content:center">' +
-      '<button type="button" class="btn btn-primary" data-modal="open">Voir la recette</button>' +
-      '<button type="button" class="btn btn-secondary" data-modal="again">🎲 Une autre</button></div></div>';
+      '<div class="btn-row btn-row-fill">' +
+      '<button type="button" class="btn btn-secondary" data-modal="again">' + ic('shuffle') + 'Une autre</button>' +
+      '<button type="button" class="btn btn-primary" data-modal="open">Voir la recette</button></div></div>';
     openModal(html, {
       open: function () { closeModal(); openRecipe(pick.recipe.id); },
       again: function () { surprise(pick.recipe.id); }
     }, 'surprise-modal');
-    // la carte dans la modale ne doit pas ouvrir la recette par son propre bouton
     var reveal = function () {
       var box = $('#surprise-reveal'), rl = $('.roulette');
       if (!box) return;
       if (rl) rl.hidden = true;
       box.hidden = false;
-      box.classList.add('pop-in');
+      box.classList.add('fade-in');
+      // la carte de la fenêtre ouvre la recette par le même gestionnaire
       var link = box.querySelector('.card-link'); if (link) link.setAttribute('data-modal', 'open');
+      var fav = box.querySelector('.fav-toggle'); if (fav) fav.remove();
       var b = box.querySelector('[data-modal="open"].btn'); if (b) b.focus();
-      announce('Surprise : ' + pick.recipe.name);
+      announce('Suggestion\u00a0: ' + pick.recipe.name);
     };
     if (reducedMotion()) { reveal(); return; }
-    var emojis = REC.list.map(function (r) { return r.emoji; });
+    var names = list.map(function (x) { return x.recipe.name; });
     var t0 = Date.now();
     var timer = setInterval(function () {
-      var el = $('#roulette-e');
+      var el = $('#roulette-name');
       if (!el) { clearInterval(timer); return; }
-      el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-      if (Date.now() - t0 > 1100) { clearInterval(timer); el.textContent = pick.recipe.emoji; setTimeout(reveal, 250); }
-    }, 90);
+      el.textContent = names[Math.floor(Math.random() * names.length)];
+      if (Date.now() - t0 > 900) { clearInterval(timer); el.textContent = pick.recipe.name; setTimeout(reveal, 300); }
+    }, 110);
   }
 
   /* =========================================================
-     9. ACTIONS (clics)
+     10. ACTIONS (clics)
      ========================================================= */
   var actions = {
     goto: function (el) { setTab(el.getAttribute('data-tab'), { focus: true }); },
@@ -1419,9 +1503,9 @@
     },
     'clear-fridge': function () {
       confirmBox({
-        title: 'Vider le frigo ?', text: 'Tous les ingrédients de ton frigo seront retirés. Tes basiques restent en place.',
-        ok: 'Oui, vider', danger: true,
-        onOk: function () { state.fridge = []; save(); renderFrigo(); toast('Frigo vidé 🧽'); }
+        title: 'Vider le frigo', text: 'Tous les ingrédients de ton frigo seront retirés. Tes basiques sont conservés.',
+        ok: 'Vider le frigo', danger: true,
+        onOk: function () { state.fridge = []; save(); renderFrigo(); toast('Frigo vidé.'); }
       });
     },
     'remove-basic': function (el) {
@@ -1434,6 +1518,11 @@
     },
     'open-recipe': function (el) { openRecipe(el.getAttribute('data-id')); },
     'close-sheet': function () { closeSheet(); },
+    'sheet-tab': function (el) {
+      ui.sheetTab = el.getAttribute('data-id');
+      renderSheet();
+      var t = $('#sheet-tab-' + ui.sheetTab); if (t) t.focus();
+    },
     persons: function (el) {
       ui.sheetPersons = Math.min(8, Math.max(1, ui.sheetPersons + Number(el.getAttribute('data-delta'))));
       renderSheet();
@@ -1452,7 +1541,7 @@
       var key = el.getAttribute('data-key'), d = M.defaultFilters();
       if (key === 'all') { d.persons = state.filters.persons; state.filters = d; }
       else state.filters[key] = d[key];
-      save(); render(); toast(key === 'all' ? 'Filtres réinitialisés 🙂' : 'Filtre assoupli 🙂');
+      save(); render(); toast(key === 'all' ? 'Filtres réinitialisés.' : 'Filtre assoupli.');
     },
     fav: function (el) {
       var id = el.getAttribute('data-id');
@@ -1461,11 +1550,11 @@
       if (on) state.favorites = state.favorites.filter(function (x) { return x !== id; });
       else state.favorites.unshift(id);
       save();
-      toast(on ? 'Retirée des favoris' : 'Ajoutée aux favoris ❤️');
+      toast(on ? 'Retirée des favoris.' : 'Ajoutée aux favoris.');
       if (!$('#sheet').hidden) renderSheet();
       // met à jour les cœurs visibles sans tout réafficher
       $all('.fav-toggle[data-id="' + id + '"]').forEach(function (b) {
-        b.setAttribute('aria-pressed', String(!on)); b.textContent = !on ? '❤️' : '🤍';
+        b.setAttribute('aria-pressed', String(!on));
         b.setAttribute('aria-label', (!on ? 'Retirer ' : 'Ajouter ') + REC.byId[id].name + (!on ? ' des favoris' : ' aux favoris'));
       });
       if (ui.tab === 'favoris' && $('#sheet').hidden) renderFavoris();
@@ -1475,8 +1564,9 @@
       var r = REC.byId[ui.sheetId];
       var a = M.analyze(r, fridgeSet(), basicsSet());
       var n = addToShopping(a.missingMain, r.id);
-      toast(n ? plural(n, 'article ajouté', 'articles ajoutés') + ' à ta liste 🛒' : 'Déjà dans ta liste 👍');
+      toast(n ? plural(n, 'article ajouté', 'articles ajoutés') + ' à ta liste de courses.' : 'Déjà dans ta liste de courses.');
       renderSheet();
+      var b = $('#sheet [data-action="add-missing"]'); if (b) b.focus();
     },
     subtab: function (el) {
       var g = el.getAttribute('data-group'), id = el.getAttribute('data-id');
@@ -1485,26 +1575,26 @@
       var t = $('#subtab-' + g + '-' + id); if (t) t.focus();
     },
     'clear-history': function () {
-      confirmBox({ title: 'Effacer l\'historique ?', text: 'La liste des recettes consultées sera vidée (les recettes cuisinées restent).', ok: 'Effacer', danger: true,
+      confirmBox({ title: 'Effacer l’historique', text: 'La liste des recettes consultées sera vidée. Les recettes cuisinées sont conservées.', ok: 'Effacer', danger: true,
         onOk: function () { state.history = []; save(); renderFavoris(); } });
     },
     'shop-remove': function (el) {
       var id = el.getAttribute('data-id');
       state.shopping = state.shopping.filter(function (x) { return x.id !== id; });
       save(); renderFavoris(); updateTabBadges(); announce(ingName(id) + ' supprimé de la liste');
-      var first = $('#fav-panel .chip-x') || $('#shop-search'); if (first) first.focus();
+      var first = $('#fav-panel [data-action="shop-remove"]') || $('#shop-search'); if (first) first.focus();
     },
     'shop-copy': function () {
-      copyText(shoppingText()).then(function (ok) { toast(ok ? 'Liste copiée 📋' : 'Impossible de copier automatiquement 😕'); });
+      copyText(shoppingText()).then(function (ok) { toast(ok ? 'Liste copiée.' : 'La copie automatique n’est pas disponible.'); });
     },
     'shop-share': function () {
       var text = shoppingText();
       if (navigator.share) {
-        navigator.share({ title: 'Ma liste de courses', text: text }).catch(function (e) {
-          if (!e || e.name !== 'AbortError') copyText(text).then(function (ok) { if (ok) toast('Liste copiée 📋'); });
+        navigator.share({ title: 'Liste de courses', text: text }).catch(function (e) {
+          if (!e || e.name !== 'AbortError') copyText(text).then(function (ok) { if (ok) toast('Liste copiée.'); });
         });
       } else {
-        copyText(text).then(function (ok) { toast(ok ? 'Partage indisponible ici : liste copiée 📋' : 'Partage indisponible 😕'); });
+        copyText(text).then(function (ok) { toast(ok ? 'Partage indisponible ici. La liste a été copiée.' : 'Partage indisponible sur cet appareil.'); });
       }
     },
     'shop-to-fridge': function () {
@@ -1512,10 +1602,10 @@
       done.forEach(function (x) { if (state.fridge.indexOf(x.id) === -1) state.fridge.push(x.id); });
       state.shopping = state.shopping.filter(function (x) { return !x.checked; });
       save(); renderFavoris(); updateTabBadges();
-      toast(plural(done.length, 'ingrédient rangé', 'ingrédients rangés') + ' dans ton frigo 🧺');
+      toast(plural(done.length, 'ingrédient rangé', 'ingrédients rangés') + ' dans ton frigo.');
     },
     'shop-clear': function () {
-      confirmBox({ title: 'Effacer la liste ?', text: 'Tous les articles de ta liste de courses seront supprimés.', ok: 'Tout effacer', danger: true,
+      confirmBox({ title: 'Effacer la liste', text: 'Tous les articles de ta liste de courses seront supprimés.', ok: 'Tout effacer', danger: true,
         onOk: function () { state.shopping = []; save(); renderFavoris(); updateTabBadges(); } });
     },
     cooked: function () {
@@ -1525,19 +1615,21 @@
       renderSheet();
       renderHeader();
       showCookedModal(r, res);
-      if (!res.gain.capped) toast('+' + (res.gain.total + res.extra.reduce(function (s, x) { return s + x.xp; }, 0)) + ' XP', 'xp');
+      if (!res.gain.capped) toast('+' + (res.gain.total + res.extra.reduce(function (s, x) { return s + x.xp; }, 0)) + '\u00a0XP', 'xp');
     },
     surprise: function () { surprise(); },
-    'open-settings': function () { openSettings(); },
+    'open-settings': function () { ui.settingsPage = 'main'; openSettings(); },
     'close-settings': function () { closeOverlay($('#settings')); },
+    'open-credits': function () { ui.settingsPage = 'credits'; renderSettings(); $('#settings').scrollTop = 0; var b = $('#settings [data-action="settings-back"]'); if (b) b.focus(); },
+    'settings-back': function () { ui.settingsPage = 'main'; renderSettings(); var b = $('#settings [data-action="open-credits"]'); if (b) b.focus(); },
     'replay-onboarding': function () { closeOverlay($('#settings')); openOnboarding(); },
     'onb-next': function () { ui.onbStep++; renderOnboarding(); },
     'onb-prev': function () { ui.onbStep--; renderOnboarding(); },
     'onb-done': function () { finishOnboarding(); },
     'reset-all': function () {
       confirmBox({
-        title: 'Tout réinitialiser ?', danger: true, ok: 'Oui, tout effacer',
-        text: 'Toutes tes données Rest\'eco seront effacées de cet appareil : frigo, favoris, historique, courses, XP, badges et réglages. Impossible de revenir en arrière.',
+        title: 'Effacer toutes les données', danger: true, ok: 'Tout effacer',
+        text: 'Ton frigo, tes favoris, ton historique, ta liste de courses, ton XP, tes badges et tes réglages seront effacés de cet appareil. Cette action est définitive.',
         onOk: function () {
           try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) { /* rien */ }
           state = defaults();
@@ -1545,7 +1637,7 @@
           closeOverlay($('#settings'));
           ui.favTab = 'favoris'; ui.bilanTab = 'resume'; ui.filtersOpen = false;
           setTab('frigo');
-          toast('Toutes les données ont été effacées 🧼');
+          toast('Toutes les données ont été effacées.');
           openOnboarding();
         }
       });
@@ -1558,7 +1650,8 @@
       ui.filtersOpen = !ui.filtersOpen;
       $('#filters-panel').hidden = !ui.filtersOpen;
       el.setAttribute('aria-expanded', String(ui.filtersOpen));
-      el.lastElementChild.textContent = ui.filtersOpen ? '▲' : '▼';
+      var chev = el.querySelector('.chev');
+      if (chev) chev.outerHTML = ic(ui.filtersOpen ? 'chevron-up' : 'chevron-down', 'chev');
     },
     'filter-persons': function (el) {
       var f = state.filters;
@@ -1574,13 +1667,13 @@
       var persons = state.filters.persons;
       state.filters = M.defaultFilters();
       state.filters.persons = persons;
-      save(); renderRecettes(); toast('Filtres réinitialisés');
+      save(); renderRecettes(); toast('Filtres réinitialisés.');
       var b = $('[data-action="toggle-filters"]'); if (b) b.focus();
     },
     'add-suggested': function (el) {
       var id = el.getAttribute('data-id');
       if (state.fridge.indexOf(id) === -1) state.fridge.push(id);
-      save(); render(); toast(ingName(id) + ' ajouté au frigo');
+      save(); render(); toast(ingName(id) + ' ajouté au frigo.');
     }
   };
 
@@ -1619,14 +1712,14 @@
     filter: readFilter,
     'set-price': function (el) {
       var v = parseFloat(String(el.value).replace(',', '.'));
-      if (!isFinite(v) || v < 1 || v > 50) { toast('Indique un prix entre 1 et 50 €'); el.value = state.settings.fastFoodPrice; return; }
+      if (!isFinite(v) || v < 1 || v > 50) { toast('Indique un prix entre 1 et 50\u00a0€.'); el.value = state.settings.fastFoodPrice; return; }
       state.settings.fastFoodPrice = Math.round(v * 100) / 100;
-      save(); render(); toast('Prix du fast-food : ' + euros(state.settings.fastFoodPrice));
+      save(); render(); toast('Prix du menu fast-food\u00a0: ' + euros(state.settings.fastFoodPrice) + '.');
     },
     'toggle-demo': function (el) {
       state.settings.demoMode = el.checked;
       save(); render();
-      toast(el.checked ? 'Mode démo activé 🎭 (données fictives)' : 'Mode démo désactivé');
+      toast(el.checked ? 'Mode démo activé. Les données affichées sont fictives.' : 'Mode démo désactivé.');
     },
     'shop-check': function (el) {
       var item = state.shopping.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
@@ -1644,11 +1737,11 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    var st = e.target.closest && e.target.closest('.subtab');
+    var st = e.target.closest && e.target.closest('.subtab, .tab-btn');
     if (st && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-      var all = $all('.subtab', st.parentNode), i = all.indexOf(st);
+      var all = $all(st.classList.contains('subtab') ? '.subtab' : '.tab-btn', st.parentNode), i = all.indexOf(st);
       var next = all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
-      actions.subtab(next); e.preventDefault(); return;
+      actions[st.classList.contains('subtab') ? 'subtab' : 'sheet-tab'](next); e.preventDefault(); return;
     }
     if (e.key === 'Escape') {
       var top = topOverlay();
@@ -1666,7 +1759,7 @@
   });
 
   /* =========================================================
-     10. DÉMARRAGE
+     11. RÉGLAGES, CRÉDITS PHOTOS, ACCUEIL, DÉMARRAGE
      ========================================================= */
   function bindBasicsAutocomplete(px) {
     px = px || '';
@@ -1682,7 +1775,6 @@
     if (!$('#settings').hidden) renderSettings();
   }
 
-  /* ---------- Réglages ---------- */
   function openSettings() {
     renderSettings();
     openOverlay($('#settings'));
@@ -1690,33 +1782,61 @@
 
   function renderSettings() {
     var el = $('#settings');
+    if (ui.settingsPage === 'credits') { renderCredits(el); return; }
     var scroll = el.scrollTop;
     el.innerHTML = '<div class="panel-inner">' +
       '<div class="panel-top"><h1 id="settings-title">Réglages</h1>' +
-      '<button type="button" class="round-btn" data-action="close-settings" aria-label="Fermer les réglages" data-autofocus>✕</button></div>' +
-      '<div class="card"><label class="field-label" for="set-price">💶 Prix moyen d\'un menu fast-food</label>' +
+      '<button type="button" class="icon-btn" data-action="close-settings" aria-label="Fermer les réglages" data-autofocus>' + ic('x') + '</button></div>' +
+      '<section class="card"><label class="field-label" for="set-price">Prix moyen d’un menu fast-food</label>' +
       '<div class="price-row"><input id="set-price" class="input" type="number" inputmode="decimal" min="1" max="50" step="0.5" value="' + state.settings.fastFoodPrice + '" data-action="set-price" aria-describedby="price-help"><span aria-hidden="true">€</span></div>' +
-      '<p class="muted small" id="price-help" style="margin:6px 0 0">Sert à calculer l\'argent économisé dans « Mon bilan » (12 € par défaut).</p></div>' +
+      '<p class="hint" id="price-help">Sert à calculer les économies affichées dans Mon bilan. Valeur par défaut\u00a0: 12\u00a0€.</p></section>' +
       renderBasicsSection('set-') +
-      '<div class="card section"><div class="toggle-row"><div><h2 style="margin:0;font-size:1.1rem" id="demo-title">🎭 Mode démo communauté</h2>' +
-      '<p class="muted small" style="margin:0">Pour une présentation : affiche des avis, un classement et un fil d\'activité <strong>fictifs</strong>, clairement signalés.</p></div>' +
-      '<label class="switch"><input type="checkbox" data-action="toggle-demo" aria-labelledby="demo-title" ' + (state.settings.demoMode ? 'checked' : '') + '><span class="slider"></span></label></div></div>' +
-      '<div class="card section"><h2 style="font-size:1.1rem">Aide</h2>' +
-      '<button type="button" class="btn btn-secondary btn-block" data-action="replay-onboarding">👋 Revoir l\'accueil</button></div>' +
-      '<div class="card section danger-zone"><h2 style="font-size:1.1rem">Zone sensible</h2>' +
-      '<p class="muted small">Efface ton frigo, tes favoris, ton historique, ta liste de courses, tes XP et tes badges sur cet appareil.</p>' +
-      '<button type="button" class="btn btn-danger btn-block" data-action="reset-all">🗑 Réinitialiser toutes les données</button></div>' +
-      '<p class="muted small" style="text-align:center;margin-top:18px">Rest\'eco · format de données v' + DATA_VERSION + ' · tout reste sur ton appareil 🔒</p>' +
+      '<section class="card"><div class="toggle-row"><div><h2 id="demo-title">Mode démo communauté</h2>' +
+      '<p class="muted small">Pour une présentation orale. Affiche des notes, un classement et une activité fictifs, toujours signalés comme tels.</p></div>' +
+      '<label class="switch"><input type="checkbox" data-action="toggle-demo" aria-labelledby="demo-title" ' + (state.settings.demoMode ? 'checked' : '') + '><span class="slider"></span></label></div></section>' +
+      '<section class="card"><h2>À propos</h2>' +
+      '<div class="settings-links">' +
+      '<button type="button" class="settings-link" data-action="open-credits">' + ic('image') + '<span>Crédits photos</span>' + ic('chevron-right') + '</button>' +
+      '<button type="button" class="settings-link" data-action="replay-onboarding">' + ic('info') + '<span>Revoir la présentation</span>' + ic('chevron-right') + '</button>' +
+      '</div></section>' +
+      '<section class="card danger-zone"><h2>Données</h2>' +
+      '<p class="muted small">Toutes tes données restent sur cet appareil. Rien n’est envoyé sur un serveur.</p>' +
+      '<button type="button" class="btn btn-danger btn-block" data-action="reset-all">' + ic('trash-2') + 'Effacer toutes les données</button></section>' +
+      '<p class="hint center">Rest’eco · format de données v' + DATA_VERSION + '</p>' +
       '</div>';
     el.scrollTop = scroll;
     bindBasicsAutocomplete('set-');
   }
 
-  /* ---------- Accueil (onboarding) ---------- */
+  function renderCredits(el) {
+    var list = PH.credits || [];
+    var byRecipe = {};
+    REC.list.forEach(function (r) { byRecipe[r.id] = r.name; });
+    el.innerHTML = '<div class="panel-inner">' +
+      '<div class="panel-top"><button type="button" class="icon-btn" data-action="settings-back" aria-label="Retour aux réglages" data-autofocus>' + ic('arrow-left') + '</button>' +
+      '<h1 id="settings-title">Crédits photos</h1>' +
+      '<button type="button" class="icon-btn" data-action="close-settings" aria-label="Fermer les réglages">' + ic('x') + '</button></div>' +
+      '<p class="muted">Photos sous licence libre (CC0, domaine public, CC BY ou CC BY-SA), toutes issues de Wikimedia Commons. Chaque image a été redimensionnée et recadrée. La liste complète se trouve aussi dans le fichier images/credits.json.</p>' +
+      (list.length ? '<ul class="credits">' + list.map(function (c) {
+        var target = c.type === 'recipe' ? (byRecipe[c.id] || c.id) : ingName(c.id);
+        return '<li class="card credit">' +
+          '<p class="kicker">' + (c.type === 'recipe' ? 'Recette' : 'Ingrédient') + ' · ' + esc(target) + (c.approx ? ' · image approchante' : '') + '</p>' +
+          '<p><a href="' + esc(c.source) + '" target="_blank" rel="noopener">' + esc(c.title) + '</a></p>' +
+          '<p class="small">Auteur\u00a0: ' + esc(c.author) + '</p>' +
+          '<p class="small">Licence\u00a0: <a href="' + esc(c.licenseUrl) + '" target="_blank" rel="noopener">' + esc(c.license) + '</a></p>' +
+          (c.approx ? '<p class="small muted">' + esc(c.approxNote || 'Photo d’un plat proche ou de l’ingrédient principal.') + '</p>' : '') +
+          '<p class="small muted">' + esc(c.changes || 'Image redimensionnée et recadrée.') + '</p></li>';
+      }).join('') + '</ul>'
+        : '<div class="empty empty-left"><span class="empty-icon">' + ic('image') + '</span><h2>Aucune photo pour l’instant</h2>' +
+          '<p>Les recettes s’affichent avec leur nom sur un fond uni. Les crédits de chaque photo ajoutée apparaîtront ici.</p></div>') +
+      '</div>';
+  }
+
+  /* ---------- Accueil (présentation en 3 étapes) ---------- */
   var ONBOARDING = [
-    { e: '🧺', title: 'Dis-moi ce qu\'il te reste', text: 'Ajoute les ingrédients de ton frigo et de tes placards : une recherche ou quelques clics suffisent.' },
-    { e: '🎛️', title: 'Choisis tes envies', text: 'Régime, temps, difficulté, niveau d\'originalité, nombre de personnes… je m\'adapte à toi.' },
-    { e: '🍳', title: 'Cuisine un truc qui change', text: 'Des recettes du monde, de la street food maison et des idées futées. Gagne des XP, des badges et des tampons de passeport !' }
+    { icon: 'refrigerator', title: 'Note ce qu’il te reste', text: 'Ajoute les ingrédients de ton frigo et de tes placards, par la recherche ou par catégorie.' },
+    { icon: 'sliders-horizontal', title: 'Règle tes filtres', text: 'Régime, temps, difficulté, originalité et nombre de personnes\u00a0: les recettes s’adaptent.' },
+    { icon: 'chef-hat', title: 'Cuisine et progresse', text: '64 recettes en 4 univers. Chaque plat cuisiné rapporte de l’XP, des badges et un tampon dans ton passeport.' }
   ];
 
   function openOnboarding() {
@@ -1728,20 +1848,20 @@
   function renderOnboarding() {
     var i = ui.onbStep, st = ONBOARDING[i], last = i === ONBOARDING.length - 1;
     $('#onboarding').innerHTML = '<div class="onb-inner">' +
-      '<div class="onb-top"><span class="brand-name">Rest\'eco</span>' +
-      (last ? '' : '<button type="button" class="link-btn" data-action="onb-done">Passer</button>') + '</div>' +
+      '<div class="onb-top"><img src="icons/logo.svg" alt="Rest’eco" class="logo" width="113" height="24">' +
+      (last ? '' : '<button type="button" class="btn btn-text" data-action="onb-done">Passer</button>') + '</div>' +
       '<div class="onb-slide" aria-live="polite">' +
-      '<div class="onb-illu" aria-hidden="true"><span>' + st.e + '</span></div>' +
-      '<p class="level-kicker">Étape ' + (i + 1) + ' sur ' + ONBOARDING.length + '</p>' +
+      '<div class="onb-illu" aria-hidden="true">' + ic(st.icon) + '</div>' +
+      '<p class="kicker">Étape ' + (i + 1) + ' sur ' + ONBOARDING.length + '</p>' +
       '<h1 id="onb-title">' + esc(st.title) + '</h1>' +
       '<p class="onb-text">' + esc(st.text) + '</p>' +
-      (i === 0 ? '<p class="onb-fact">🌱 En France, environ <strong>10 millions de tonnes</strong> de nourriture sont perdues ou gaspillées chaque année <span class="small">(ADEME, 2016)</span>. On s\'y met ensemble ?</p>' : '') +
+      (i === 0 ? '<p class="onb-fact">En France, environ 10 millions de tonnes de nourriture sont perdues ou gaspillées chaque année. <span class="small">Source\u00a0: ADEME, 2016.</span></p>' : '') +
       '</div>' +
       '<div class="onb-dots" aria-hidden="true">' + ONBOARDING.map(function (x, k) { return '<span class="' + (k === i ? 'on' : '') + '"></span>'; }).join('') + '</div>' +
       '<div class="onb-actions">' +
-      (i > 0 ? '<button type="button" class="btn btn-ghost" data-action="onb-prev">←</button>' : '') +
-      (last ? '<button type="button" class="btn btn-primary btn-block" data-action="onb-done" data-autofocus>C\'est parti ! 🚀</button>'
-        : '<button type="button" class="btn btn-primary btn-block" data-action="onb-next" data-autofocus>Suivant</button>') +
+      (i > 0 ? '<button type="button" class="btn btn-secondary" data-action="onb-prev" aria-label="Étape précédente">' + ic('arrow-left') + '</button>' : '') +
+      (last ? '<button type="button" class="btn btn-primary btn-block" data-action="onb-done" data-autofocus>Commencer</button>'
+        : '<button type="button" class="btn btn-primary btn-block" data-action="onb-next" data-autofocus>Continuer</button>') +
       '</div></div>';
     var f = $('#onboarding [data-autofocus]'); if (f && !$('#onboarding').hidden) f.focus();
   }
@@ -1757,7 +1877,7 @@
   function registerServiceWorker() {
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () { /* pas grave : l'appli marche quand même */ });
+      navigator.serviceWorker.register('sw.js').catch(function () { /* l'appli fonctionne aussi sans */ });
     });
   }
 
@@ -1767,13 +1887,15 @@
     try { id = new URLSearchParams(location.search).get('recette'); } catch (e) { id = null; }
     if (!id) return false;
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* rien */ }
-    if (!REC.byId[id]) { toast('Cette recette est introuvable 🤔'); return false; }
+    if (!REC.byId[id]) { toast('Cette recette est introuvable.'); return false; }
     openRecipe(id);
-    toast('Un ami te lance un défi ! 🤝');
+    toast('Un ami te propose de cuisiner cette recette.');
     return true;
   }
 
   function init() {
+    // icônes statiques de la page (barre d'onglets, en-tête)
+    $all('[data-icon]').forEach(function (el) { el.outerHTML = ic(el.getAttribute('data-icon')); });
     ensureWeek();
     setTab('frigo');
     var fromLink = openFromLink();

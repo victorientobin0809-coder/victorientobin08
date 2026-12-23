@@ -1,7 +1,7 @@
 {
-  "name": "Rest'eco — Cuisine ce qu'il te reste",
-  "short_name": "Rest'eco",
-  "description": "Des recettes originales avec les restes de ton frigo : moins de gaspillage, moins de fast-food, plus de plaisir.",
+  "name": "Rest’eco, cuisine ce qu’il te reste",
+  "short_name": "Rest’eco",
+  "description": "Des recettes à partir des ingrédients qu’il te reste dans ton frigo et tes placards.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./",
@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FBF5EC",
-  "theme_color": "#C2603E",
+  "theme_color": "#FBF5EC",
   "categories": ["food", "lifestyle"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
